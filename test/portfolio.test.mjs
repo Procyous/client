@@ -74,3 +74,52 @@ test("typed read failures, timeout plumbing, and pre/post abort", async () => {
     fetchImpl: async () => ({ ok: false, status: 404 })
   }), e => e instanceof PortfolioError && e.code === "ACCOUNT_NOT_FOUND" && e.status === 404);
 });
+
+const fill = (id, extras = {}) => ({ id, paging_token: id, trade_type: "orderbook",
+  ledger_close_time: time, base_account: account, counter_account: other,
+  base_asset_type: "native", base_amount: "0.0000001",
+  counter_asset_type: "credit_alphanum4", counter_asset_code: "USDC",
+  counter_asset_issuer: other, counter_amount: "12.3400000", ...extras });
+const fills = (records, calls = []) => async (value, options) => {
+  const url = new URL(value);
+  calls.push(url);
+  assert.equal(options.method, "GET");
+  assert.equal(options.credentials, "omit");
+  assert.equal(url.pathname, `/accounts/${account}/trades`);
+  return { ok: true, json: async () => ({ _embedded: { records }, _links: { next: { href: "https://invalid.example/trades" } } }) };
+};
+test("keeps exact fill amounts, perspective, issuer, and numeric compound cursors", async () => {
+  const calls = [], first = "9007199254740993-12", last = "9007199254740993-2";
+  const page = await fetchPortfolioPage("mainnet", account, "trades", {
+    limit: 2, cursor: "9007199254740994-0", fetchImpl: fills([fill(first),
+      fill(last, { base_account: other, counter_account: account })], calls)
+  });
+  assert.equal(calls[0].searchParams.get("cursor"), "9007199254740994-0");
+  assert.equal(page.nextCursor, last);
+  assert.equal(page.records[0].sent.amount, "0.0000001");
+  assert.equal(page.records[0].received.amount, "12.3400000");
+  assert.equal(page.records[0].received.asset.issuer, other);
+  assert.equal(page.records[1].sent.amount, "12.3400000");
+  assert.equal(page.records[1].received.amount, "0.0000001");
+});
+test("identifies a liquidity pool as venue and rejects unrelated or mislabeled rows", async () => {
+  const pool = "b".repeat(64);
+  const options = { fetchImpl: fills([fill("9-0", { base_account: undefined,
+    base_liquidity_pool_id: pool, counter_account: account, trade_type: "liquidity_pool" })]) };
+  const page = await fetchPortfolioPage("mainnet", account, "trades", options);
+  assert.equal(page.records[0].pool, pool);
+  assert.equal(page.records[0].received.amount, "0.0000001");
+  for (const row of [fill("9-0", { base_account: other }), fill("9-0", { trade_type: "liquidity_pool" }),
+    fill("9-0", { base_liquidity_pool_id: pool }), fill("9-0", { id: "9-1" })]) {
+    await assert.rejects(fetchPortfolioPage("testnet", account, "trades", { fetchImpl: fills([row]) }), { code: "INVALID_RESPONSE" });
+  }
+});
+test("trade paging rejects malformed cursors and pages that do not advance", async () => {
+  for (const cursor of ["9", "09-1", "9-1-0", "9-18446744073709551616", "https://other.invalid"]) {
+    await assert.rejects(fetchPortfolioPage("mainnet", account, "trades", { cursor, fetchImpl: fills([]) }), { code: "INVALID_CURSOR" });
+  }
+  await assert.rejects(fetchPortfolioPage("mainnet", account, "trades",
+    { cursor: "9-2", fetchImpl: fills([fill("9-2")]) }), { code: "INVALID_RESPONSE" });
+  assert.deepEqual(await fetchPortfolioPage("mainnet", account, "trades", { cursor: "9-2", fetchImpl: fills([]) }),
+    { nextCursor: null, records: [] });
+});

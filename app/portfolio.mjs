@@ -80,6 +80,42 @@ function transaction(record) {
     time: date(record.created_at, "transaction time"), successful: record.successful,
     sourceAccount: accountField(record.source_account, "transaction source") };
 }
+function tradeKey(value) {
+  if (typeof value !== "string") return null;
+  const parts = value.split("-");
+  if (parts.length !== 2 || parts.some(part => !ID.test(part) || BigInt(part) > 18446744073709551615n)) return null;
+  return parts.map(BigInt);
+}
+function trade(record, account) {
+  const cursor = record?.paging_token;
+  if (!tradeKey(cursor) || record.id !== cursor) malformed("trade ID");
+  const side = prefix => {
+    const address = record[prefix + "_account"];
+    const pool = record[prefix + "_liquidity_pool_id"];
+    if ((address == null) === (pool == null)) malformed("trade participant");
+    return {
+      account: address == null ? null : accountField(address, "trade account"),
+      pool: pool == null ? null : hash(pool, "trade pool ID"),
+      ...descriptor(Object.fromEntries(["asset_type", "asset_code", "asset_issuer"].map(key => [key, record[prefix + "_" + key]]))),
+      amount: amount(record[prefix + "_amount"], "trade amount")
+    };
+  };
+  const base = side("base"), counter = side("counter");
+  const baseMatch = base.account === account, counterMatch = counter.account === account;
+  if (!baseMatch && !counterMatch) malformed("trade account");
+  if (record.trade_type !== (base.pool || counter.pool ? "liquidity_pool" : "orderbook")) malformed("trade venue");
+  return {
+    cursor, time: date(record.ledger_close_time, "trade time"),
+    sent: baseMatch ? base : counter, received: baseMatch ? counter : base,
+    pool: base.pool ?? counter.pool, self: baseMatch && counterMatch
+  };
+}
+function beforeCursor(current, previous, trades) {
+  if (!trades) return BigInt(current) < BigInt(previous);
+  const [newOperation, newIndex] = tradeKey(current);
+  const [oldOperation, oldIndex] = tradeKey(previous);
+  return newOperation < oldOperation || (newOperation === oldOperation && newIndex < oldIndex);
+}
 function parameters(network, value, limit) {
   if (typeof network !== "string" || !Object.hasOwn(NETWORKS, network)) fail("INVALID_NETWORK", "Choose Mainnet or Testnet.");
   const account = validateAccount(value);
@@ -129,8 +165,9 @@ async function requestScope(parentSignal, fetchImpl, operation) {
   }
 }
 async function page(context, kind, cursor, get) {
-  if (kind !== "offers" && kind !== "transactions") fail("INVALID_KIND", "Choose offers or transactions.");
-  if (cursor !== undefined && cursor !== null && (typeof cursor !== "string" || !ID.test(cursor) ||
+  if (!["offers", "transactions", "trades"].includes(kind)) fail("INVALID_KIND", "Choose offers, transactions, or trades.");
+  const trades = kind === "trades";
+  if (cursor != null && (trades ? !tradeKey(cursor) : typeof cursor !== "string" || !ID.test(cursor) ||
       BigInt(cursor) > 18446744073709551615n)) fail("INVALID_CURSOR", "Invalid Horizon page cursor.");
   const url = new URL(`/accounts/${context.account}/${kind}`, context.origin);
   url.searchParams.set("limit", String(context.limit));
@@ -139,12 +176,11 @@ async function page(context, kind, cursor, get) {
   const data = await get(url);
   const source = data?._embedded?.records;
   if (!Array.isArray(source) || source.length > context.limit) malformed("page");
-  const records = source.map(r => kind === "offers" ? offer(r, context.account) : transaction(r));
-  let previous = cursor == null ? null : BigInt(cursor);
+  const records = source.map(r => kind === "offers" ? offer(r, context.account) : trades ? trade(r, context.account) : transaction(r));
+  let previous = cursor ?? null;
   for (const record of records) {
-    const current = BigInt(record.cursor);
-    if (previous !== null && current >= previous) malformed("page cursor order");
-    previous = current;
+    if (previous !== null && !beforeCursor(record.cursor, previous, trades)) malformed("page cursor order");
+    previous = record.cursor;
   }
   // Construct future requests from validated cursors, never from server-supplied links.
   return { records, nextCursor: records.length === context.limit ? records.at(-1).cursor : null };

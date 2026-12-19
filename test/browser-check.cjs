@@ -89,6 +89,14 @@ const server = http.createServer(async (req, res) => {
       const records = url.searchParams.has("cursor") ? [offer(10)] : Array.from({ length: 20 }, (_, i) => offer(30 - i));
       return route.fulfill({ json: { _embedded: { records } } });
     }
+    if (url.pathname.endsWith("/trades")) {
+      const row = (id) => ({ id, paging_token: id, trade_type: "liquidity_pool",
+        ledger_close_time: "2026-01-01T00:00:00Z", base_account: issuer, counter_liquidity_pool_id: "b".repeat(64),
+        base_asset_type: "native", base_amount: "0.1000000", counter_asset_type: "credit_alphanum4",
+        counter_asset_code: "USDC", counter_asset_issuer: issuer, counter_amount: "0.0123456" });
+      const records = url.searchParams.has("cursor") ? [row("10-0")] : Array.from({ length: 20 }, (_, i) => row(`${30 - i}-0`));
+      return route.fulfill({ json: { _embedded: { records } } });
+    }
     if (url.pathname.endsWith("/transactions")) return route.fulfill({ json: {
       _embedded: { records: [{ hash: "a".repeat(64), paging_token: "6397392", created_at: "2026-01-01T00:00:00Z",
         source_account: issuer, successful: true }] }
@@ -109,6 +117,15 @@ const server = http.createServer(async (req, res) => {
   await p.getByText("Showing 21 offers on Mainnet.").waitFor();
   assert.equal(await p.locator("#account-offers tr").count(), 21);
   assert.ok(portfolioCalls.some((url) => url.searchParams.get("cursor") === "11"));
+  assert.ok(!portfolioCalls.some(url => url.pathname.endsWith("/trades")));
+  await p.getByRole("button", { name: "Load trade fills" }).click();
+  await p.getByText("Showing 20 trade fills.").waitFor();
+  assert.match(await p.locator("#account-trades tr").first().textContent(), /0\.1000000 XLM.*0\.0123456 USDC.*Liquidity pool/);
+  await p.getByRole("button", { name: "More trade fills" }).click();
+  await p.getByText("Showing 21 trade fills.").waitFor();
+  assert.ok(portfolioCalls.some(url => url.pathname.endsWith("/trades") && url.searchParams.get("cursor") === "11-0"));
+  assert.equal(await p.getByRole("button", { name: "More trade fills" }).isVisible(), false);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await p.getByLabel("Network").selectOption("testnet");
   assert.equal(await p.locator("#account-sections").isVisible(), false);
   await p.getByRole("button", { name: "Load account" }).click();
@@ -116,7 +133,7 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await p.locator("#account-sections").isVisible(), false);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(errors.length,0,errors.join("\n"));
-  console.log("Chromium: portfolio input validation, Mainnet, offer pagination, Testnet not-found, and mobile layout passed.");
+  console.log("Chromium: portfolio input validation, Mainnet, offer and trade pagination, Testnet not-found, and mobile layout passed.");
   console.log("Chromium: demo/watchlist persistence, exact ticket, three fills, cancel, read-only Mainnet, 429 recovery, empty Testnet, and 390px layout passed.");
 })().catch((e)=>{console.error(e);process.exitCode=1;}).finally(async () => {
   if (browser) await browser.close();

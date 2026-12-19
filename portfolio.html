@@ -66,6 +66,18 @@
         </table></div>
         <div class="portfolio-pagination"><button id="more-transactions" type="button" hidden>More transactions</button></div>
       </section>
+      <section class="panel portfolio-history">
+        <div class="panel-heading"><div><span class="eyebrow">HORIZON ACCOUNT TRADE HISTORY</span><h2>Trade fills</h2></div></div>
+        <div class="portfolio-help">
+          <p>Recent Stellar order-book and liquidity-pool fills returned by Horizon. A path payment can have several legs. This is not cost basis, P&amp;L, or a complete account statement.</p>
+          <p id="trades-status" role="status"></p>
+        </div>
+        <div id="trades-table" class="table-wrap" hidden><table>
+          <thead><tr><th scope="col">Closed (UTC)</th><th scope="col">Sent</th><th scope="col">Received</th><th scope="col">Venue</th></tr></thead>
+          <tbody id="account-trades"></tbody>
+        </table></div>
+        <div class="portfolio-pagination"><button id="more-trades" type="button">Load trade fills</button></div>
+      </section>
     </div>
   </main>
   <footer><span>PROCY<span class="brand-accent">OUS</span> · Stellar market workspace</span><a href="https://github.com/Procyous/client">Source and license ↗</a></footer>
