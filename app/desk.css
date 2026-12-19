@@ -96,3 +96,6 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:10px clamp(16
 .paper-funds td,.paper-funds th{font-size:10px}
 .paper-funds td{overflow-wrap:anywhere;white-space:normal}
 .blotter td:last-child button+button{margin-left:5px}
+
+.paper-export:not([hidden]) { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; padding: 0 14px 10px; }
+.paper-export span, .paper-export output { color: var(--muted); font-size: .75rem; }

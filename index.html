@@ -92,6 +92,11 @@
       </aside>
       <section class="panel blotter" aria-label="Paper order activity">
         <div class="panel-heading"><div><span class="eyebrow">PAPER SESSION</span><h2>Order blotter</h2></div><div class="blotter-controls" role="group" aria-label="Paper activity view"><button type="button" data-blotter="orders" aria-pressed="true">Orders</button><button type="button" data-blotter="fills" aria-pressed="false">Fills</button></div></div>
+        <div class="paper-export" id="paper-export">
+          <button type="button" id="download-paper" class="outline" aria-describedby="paper-export-note">Export paper session</button>
+          <span id="paper-export-note">Local JSON only. Orders and balances are simulated.</span>
+          <output id="paper-export-status" role="status"></output>
+        </div>
         <div class="table-wrap">
           <table><thead id="blotter-head"></thead><tbody id="blotter-body"></tbody></table>
         </div>

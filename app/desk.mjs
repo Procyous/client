@@ -1,3 +1,4 @@
+import { downloadPaperReport } from "./paper-export.mjs";
 import { asset, assetKey, pairKey, fetchMarket, XLM, USDC } from "./market.mjs";
 import { validateTicket } from "./ticket.mjs";
 import { createPaperAccount } from "./paper-account.mjs";
@@ -215,6 +216,8 @@ async function refresh() {
 
 function selectPair(pair) {
   selected = pair;
+  $("paper-export").hidden = network !== "demo";
+  $("paper-export-status").textContent = "";
   endAmendment();
   elements.ticket.reset();
   renderMarket();
@@ -324,6 +327,15 @@ $("pair-form").addEventListener("submit", (event) => {
     event.target.reset();
     selectPair([base, quote]);
   } catch (error) { $("pair-message").textContent = error.message; }
+});
+$("download-paper").addEventListener("click", () => {
+  if (network !== "demo") return;
+  try {
+    downloadPaperReport(ledger.snapshot());
+    $("paper-export-status").textContent = "Paper session download requested.";
+  } catch {
+    $("paper-export-status").textContent = "Couldn’t export the paper session.";
+  }
 });
 elements.refresh.addEventListener("click", refresh);
 elements.ticket.addEventListener("input", () => {
