@@ -20,3 +20,16 @@ test("exports exact decimals and explicitly omits any unrelated snapshot fields"
   assert.equal(snapshot.orders[0].hidden, "should-not-export");
   assert.match(result.filename, /2026-12-19T11-15-02-000Z\.json$/);
 });
+
+test("emits a versioned quote fee only when a simulated rate is enabled", () => {
+  const ledger = createPaperAccount([{asset: USDC, balance: "10"}]);
+  const report = () => JSON.parse(paperReport(ledger.snapshot()).content);
+  assert.equal(report().version, 1);
+  ledger.setFeeBps(10);
+  ledger.place({side:"buy", base:XLM, quote:USDC, amount:"2", price:"1"});
+  ledger.match({id:"fee-export", base:XLM, quote:USDC, bids:[], asks:[{price:"1",amount:"1"}]});
+  assert.equal(report().version, 2);
+  assert.equal(report().feeModel.quoteFeeBps, 10);
+  assert.equal(report().fills[0].quoteFee, "0.001");
+  assert.equal(report().balances[0].held, "1.001");
+});

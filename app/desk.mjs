@@ -19,7 +19,10 @@ function endAmendment() {
 function renderFunds() {
   $("paper-funds").hidden = network !== "demo";
   if (network !== "demo") return;
-  const balanceRows = ledger.snapshot().balances.map(({ asset: a, available, held }) => [
+  const { balances, orders, feeBps } = ledger.snapshot();
+  $("paper-fee").checked = feeBps > 0;
+  $("paper-fee").disabled = orders.length > 0;
+  const balanceRows = balances.map(({ asset: a, available, held }) => [
     a.issuer ? node("span", `${a.code} · ${a.issuer.slice(-4)}`) : a.code, available, held
   ]);
   populate("paper-balances", balanceRows, 3, "No simulated funds.");
@@ -235,7 +238,7 @@ function selectPair(pair) {
   $("ticket-fields").disabled = network !== "demo" || !pair;
   elements.refresh.disabled = !pair;
   $("mode-note").textContent = network === "demo"
-    ? "Starts with 1,000 simulated XLM and 1,000 simulated USDC. No fees, wallet, or blockchain transactions."
+    ? "Starts with 1,000 simulated XLM and 1,000 simulated USDC. No wallet or blockchain transactions."
     : "This network is read-only. Switch to Demo to practice with paper orders.";
   elements.message.textContent = "";
   $("total").textContent = "—";
@@ -248,14 +251,14 @@ function selectPair(pair) {
 function renderBlotter() {
   const { orders, fills } = ledger.snapshot();
   const filled = blotter === "fills";
-  const keys = filled ? ["Order", "Market", "Side", "Amount", "Price", "Notional"]
+  const keys = filled ? ["Order", "Market", "Side", "Amount", "Price", "Notional", "Quote fee"]
     : ["Order", "Market", "Side", "Amount", "Limit", "Remaining", "Status", "Action"];
   const tr = node("tr");
   keys.forEach((key) => { const th = node("th", key); th.scope = "col"; tr.append(th); });
   $("blotter-head").replaceChildren(tr);
   const pair = ({base, quote}) => `${base.code} / ${quote.code}`;
   const rows = (filled ? fills : orders).slice().reverse().map((entry) => {
-    if (filled) return [entry.orderId, pair(entry), entry.side, entry.amount, entry.price, entry.quoteTotal];
+    if (filled) return [entry.orderId, pair(entry), entry.side, entry.amount, entry.price, entry.quoteTotal, entry.quoteFee + " " + entry.quote.code];
     let action = "—";
     if (entry.status === "open" || entry.status === "partial") {
       const controls = node("span");
@@ -327,6 +330,10 @@ $("pair-form").addEventListener("submit", (event) => {
     event.target.reset();
     selectPair([base, quote]);
   } catch (error) { $("pair-message").textContent = error.message; }
+});
+$("paper-fee").addEventListener("change", () => {
+  if (network === "demo") ledger.setFeeBps($("paper-fee").checked ? 10 : 0);
+  renderFunds();
 });
 $("download-paper").addEventListener("click", () => {
   if (network !== "demo") return;

@@ -85,3 +85,45 @@ test("JSON restore replays orders and fills, ignores derived balances, and dedup
   saved.seeds = [];
   assert.throws(() => createPaperAccount(undefined, saved), /Insufficient/);
 });
+
+test("fee-bearing buys reserve worst-case, release price savings and cancel", () => {
+  const account = createPaperAccount(seeds);
+  account.setFeeBps(10);
+  assert.throws(() => account.place(ticket("buy", "5")), /Insufficient/);
+  const order = account.place(ticket());
+  assert.equal(wallet(account, quote).held, "6.006");
+  assert.throws(() => account.setFeeBps(0), /fixed/);
+  const [fill] = account.match(book("fee-partial"));
+  assert.equal(fill.quoteFee, "0.0015");
+  assert.equal(wallet(account, quote).total, "8.4985");
+  assert.equal(wallet(account, quote).held, "4.004");
+  assert.throws(() => account.amend(order.id, ticket("buy", "4.25")), /Insufficient/);
+  assert.equal(wallet(account, quote).held, "4.004");
+  account.cancel(order.id);
+  assert.equal(wallet(account, quote).available, "8.4985");
+  assert.deepEqual(createPaperAccount(undefined, JSON.parse(JSON.stringify(account.snapshot()))).snapshot(), account.snapshot());
+});
+
+test("splitting tiny fills does not charge multiple rounding units", () => {
+  const account = createPaperAccount([{asset: quote, balance: "0.00000000000003"}]);
+  account.setFeeBps(10);
+  account.place(ticket("buy", "0.0000002", "0.0000001"));
+  assert.equal(wallet(account, quote).held, "0.00000000000003");
+  const tiny = (id) => book(id, "0.0000001", "0.0000001");
+  assert.equal(account.match(tiny("fee-tiny-1"))[0].quoteFee, "0.00000000000001");
+  assert.equal(wallet(account, quote).available, "0");
+  assert.equal(account.match(tiny("fee-tiny-2"))[0].quoteFee, "0");
+  assert.deepEqual(account.match(tiny("fee-tiny-2")), []);
+  assert.equal(wallet(account, quote).total, "0");
+});
+
+test("sell fees come from quote proceeds, not the base reserve", () => {
+  const account = createPaperAccount([{asset: base, balance: "3"}]);
+  assert.throws(() => account.setFeeBps(0.1), /Invalid/);
+  account.setFeeBps(10);
+  account.place(ticket("sell"));
+  assert.equal(wallet(account, base).held, "3");
+  assert.equal(account.match(book("fee-sell", "1.5", "3"))[0].quoteFee, "0.009");
+  assert.equal(wallet(account, quote).available, "8.991");
+  assert.equal(wallet(account, base).total, "0");
+});

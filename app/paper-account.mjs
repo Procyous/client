@@ -1,5 +1,5 @@
 // A funded simulation. Cash settles at 14 decimal places to preserve exact price × quantity.
-// All seeds are explicit, and no fees, real assets, signing, or network operations are modeled.
+// All seeds are explicit; optional quote fees are simulated. No real assets, signing, or network operations.
 import {createPaperLedger, validateTicket} from "./ticket.mjs";
 
 const SCALE = 100_000_000_000_000n;
@@ -52,6 +52,25 @@ export function createPaperAccount(seeds, saved) {
     return {asset, balance: decimal(balance)};
   });
   const ledger = createPaperLedger();
+  let feeBps = 0;
+  const executedQuote = new Map();
+  const fillFees = new Map();
+
+  function setFeeBps(rate) {
+    if (!Number.isInteger(rate) || rate < 0 || rate > 10000) throw new Error("Invalid paper fee rate");
+    if (ledger.snapshot().orders.length && rate !== feeBps) throw new Error("Paper fee rate is fixed after the first order");
+    feeBps = rate;
+  }
+  setFeeBps(saved?.feeBps ?? 0);
+
+  // Round once over each order's executed notional. Partial fills pay only the increment.
+  const fee = notional => (notional * BigInt(feeBps) + 9999n) / 10000n;
+  function reserve(order, remaining = order.amount) {
+    const amount = holdAmount(order, remaining);
+    if (order.side === "sell") return amount;
+    const executed = executedQuote.get(order.id) ?? 0n;
+    return amount + fee(executed + amount) - fee(executed);
+  }
 
   function projection(orders) {
     const wallets = new Map(Array.from(totals, ([key, value]) => [key, {...value, held: 0n}]));
@@ -60,14 +79,14 @@ export function createPaperAccount(seeds, saved) {
       const asset = holdAsset(order);
       const key = assetKey(asset);
       if (!wallets.has(key)) wallets.set(key, {asset, balance: 0n, held: 0n});
-      wallets.get(key).held += holdAmount(order, order.remaining);
+      wallets.get(key).held += reserve(order, order.remaining);
     }
     return wallets;
   }
 
   function requireFunds(ticket, orders) {
     const wallet = projection(orders).get(assetKey(holdAsset(ticket)));
-    if (!wallet || wallet.balance - wallet.held < holdAmount(ticket)) {
+    if (!wallet || wallet.balance - wallet.held < reserve(ticket)) {
       throw new Error("Insufficient available paper balance");
     }
   }
@@ -108,17 +127,25 @@ export function createPaperAccount(seeds, saved) {
     for (const fill of fills) {
       const direction = fill.side === "buy" ? 1n : -1n;
       settle(fill.base, direction * fixed(fill.amount));
-      settle(fill.quote, -direction * fixed(fill.quoteTotal));
+      const notional = fixed(fill.quoteTotal);
+      const previous = executedQuote.get(fill.orderId) ?? 0n;
+      const next = previous + notional;
+      const incurred = fee(next) - fee(previous);
+      executedQuote.set(fill.orderId, next);
+      fillFees.set(fill.id, decimal(incurred));
+      settle(fill.quote, -direction * notional - incurred);
     }
-    return fills;
+    return fills.map(withFee);
   }
+
+  const withFee = fill => ({...fill, quoteFee: fillFees.get(fill.id) ?? "0"});
 
   function snapshot() {
     const view = ledger.snapshot();
     const balances = Array.from(projection(view.orders).values(), ({asset, balance, held}) => ({
       asset, total: decimal(balance), held: decimal(held), available: decimal(balance - held),
     }));
-    return {...view, seeds: structuredClone(savedSeeds), balances: structuredClone(balances)};
+    return {...view, feeBps, fills: view.fills.map(withFee), seeds: structuredClone(savedSeeds), balances: structuredClone(balances)};
   }
 
   if (saved !== undefined) {
@@ -133,5 +160,5 @@ export function createPaperAccount(seeds, saved) {
     }
   }
 
-  return {place, cancel, amend, match, snapshot};
+  return {place, cancel, amend, match, snapshot, setFeeBps};
 }
