@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Procyous — an independent Stellar DEX workstation.">
+    <title>Procyous · Stellar DEX Desk</title>
+    <link rel="stylesheet" href="./app/desk.css">
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="./" aria-label="Procyous home"><span class="brand-mark" aria-hidden="true">◈</span><span>PROCY<span class="brand-accent">OUS</span><small>STELLAR DEX DESK</small></span></a>
+      <div class="networks" role="group" aria-label="Market data network">
+        <button type="button" data-network="demo" aria-pressed="true">Demo</button>
+        <button type="button" data-network="testnet" aria-pressed="false">Testnet</button>
+        <button type="button" data-network="mainnet" aria-pressed="false">Mainnet</button>
+      </div>
+      <span class="top-right"><span class="status-dot"></span><span id="connection-status" role="status">Demo · offline</span></span>
+    </header>
+    <main id="desk">
+      <aside class="panel watch">
+        <div class="panel-heading"><div><span class="eyebrow">WORKSPACE</span><h2>Watchlist</h2></div></div>
+        <ul id="watchlist" class="watchlist"></ul>
+        <details class="pair-editor" id="pair-editor">
+          <summary>Add a market</summary>
+          <form id="pair-form">
+            <label>Base asset <input name="base" required maxlength="69" placeholder="XLM"></label>
+            <label>Quote asset <input name="quote" required maxlength="69" placeholder="CODE:G…"></label>
+            <p>Use XLM for native lumens. Other assets need their issuer: <code>CODE:G…</code>.</p>
+            <button type="submit">Add to watchlist</button>
+            <output id="pair-message" role="status"></output>
+          </form>
+        </details>
+        <p class="aside-note"><span class="key">BASE</span> first asset<br><span class="key">QUOTE</span> price unit</p>
+      </aside>
+      <section class="markets" aria-label="Market workspace">
+        <section class="panel market">
+          <div class="panel-heading market-head">
+            <div><span class="eyebrow">SPOT MARKET</span><h1 id="pair-title">XLM <span>/</span> USDC</h1><p id="pair-id" class="pair-id"></p></div>
+            <button id="refresh" type="button" class="outline">↻ <span>Refresh</span></button>
+          </div>
+          <dl class="metrics">
+            <div><dt>Last trade</dt><dd id="last-price">—</dd></div>
+            <div><dt>Best bid</dt><dd id="best-bid" class="bid">—</dd></div>
+            <div><dt>Best ask</dt><dd id="best-ask" class="ask">—</dd></div>
+            <div><dt>Spread</dt><dd id="spread">—</dd></div>
+          </dl>
+          <div class="chart">
+            <div class="chart-head"><div><span class="eyebrow">RECENT EXECUTIONS</span><h2>Price history</h2></div><span class="subtle">Quote units per base</span></div>
+            <svg id="trade-chart" viewBox="0 0 640 188" role="img" aria-label="Recent trade prices"></svg>
+            <p id="chart-empty" class="table-empty" hidden>No trades to chart yet.</p>
+          </div>
+          <p id="market-message" class="market-message" role="status"></p>
+        </section>
+        <div class="market-tables">
+          <section class="panel">
+            <div class="panel-heading"><div><span class="eyebrow">CURRENT DEPTH</span><h2>Order book</h2></div></div>
+            <div class="books">
+              <table><caption>Bids</caption><thead><tr><th scope="col">Price</th><th scope="col">Size</th></tr></thead><tbody id="bids"></tbody></table>
+              <table><caption>Asks</caption><thead><tr><th scope="col">Price</th><th scope="col">Size</th></tr></thead><tbody id="asks"></tbody></table>
+            </div>
+          </section>
+          <section class="panel tape">
+            <div class="panel-heading"><div><span class="eyebrow">FILLED ON THE BOOK</span><h2>Trade tape</h2></div></div>
+            <table><thead><tr><th scope="col">Time (UTC)</th><th scope="col">Price</th><th scope="col">Size</th></tr></thead><tbody id="trades"></tbody></table>
+          </section>
+        </div>
+      </section>
+      <aside class="panel ticket">
+        <div class="panel-heading"><div><span class="eyebrow">STRATEGY PRACTICE</span><h2>Limit order</h2></div><span class="pill">PAPER</span></div>
+        <form id="ticket-form">
+          <fieldset id="ticket-fields">
+            <legend class="sr">Paper order</legend>
+            <div class="side-control">
+              <label><input type="radio" name="side" value="buy" checked><span>Buy</span></label>
+              <label><input type="radio" name="side" value="sell"><span>Sell</span></label>
+            </div>
+            <label>Amount <span class="unit" id="amount-unit">XLM</span><input name="amount" inputmode="decimal" maxlength="24" required placeholder="0.00"></label>
+            <label>Limit price <span class="unit" id="price-unit">USDC per XLM</span><input name="price" inputmode="decimal" maxlength="24" required placeholder="0.00"></label>
+            <div class="total"><span>Estimated notional</span><output id="total">—</output></div>
+            <button class="submit" type="submit">Place paper order</button>
+            <button class="outline replay" id="advance-demo" type="button">Advance demo market</button>
+          </fieldset>
+        </form>
+        <output id="ticket-message" class="ticket-message" role="status"></output>
+        <p class="aside-note" id="mode-note">Simulated execution only. No wallet, funds, or blockchain transactions.</p>
+      </aside>
+      <section class="panel blotter" aria-label="Paper order activity">
+        <div class="panel-heading"><div><span class="eyebrow">PAPER SESSION</span><h2>Order blotter</h2></div><div class="blotter-controls" role="group" aria-label="Paper activity view"><button type="button" data-blotter="orders" aria-pressed="true">Orders</button><button type="button" data-blotter="fills" aria-pressed="false">Fills</button></div></div>
+        <div class="table-wrap">
+          <table><thead id="blotter-head"></thead><tbody id="blotter-body"></tbody></table>
+        </div>
+      </section>
+    </main>
+    <footer><span>PROCY<span class="brand-accent">OUS</span> · Stellar market workspace</span><a href="https://github.com/Procyous/client">Source and license ↗</a></footer>
+    <script type="module" src="./app/desk.mjs"></script>
+  </body>
+</html>
