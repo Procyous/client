@@ -59,6 +59,11 @@
               <span id="candle-time"></span>
               <dl><div><dt>Open</dt><dd id="candle-open"></dd></div><div><dt>High</dt><dd id="candle-high"></dd></div><div><dt>Low</dt><dd id="candle-low"></dd></div><div><dt>Close</dt><dd id="candle-close"></dd></div><div><dt>Base volume</dt><dd id="candle-volume"></dd></div></dl>
             </div>
+            <div id="candle-inspector" hidden>
+              <label>Inspect completed candle <input id="candle-position" type="range" min="0" step="1" aria-describedby="candle-time"></label>
+              <label>Price study <select id="candle-study"><option value="0">None</option><option value="20">SMA 20</option><option value="50">SMA 50</option></select></label>
+              <p id="study-reading" role="status"></p>
+            </div>
             <p id="chart-status" class="chart-status" role="status"></p>
           </div>
           <p id="market-message" class="market-message" role="status"></p>

@@ -31,9 +31,9 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(route.request().url());
     if (url.pathname === "/trade_aggregations") {
       const stamp = Number(url.searchParams.get("end_time")) - Number(url.searchParams.get("resolution"));
-      return route.fulfill({ status: 200, json: { _embedded: { records: [
-        { timestamp: String(stamp), open: "0.12", high: "0.15", low: "0.11", close: "0.14", base_volume: "19" }
-      ] } } });
+      return route.fulfill({ status: 200, json: { _embedded: { records: Array.from({length: 21}, (_, index) =>
+        ({ timestamp: String(stamp - (20 - index) * Number(url.searchParams.get("resolution"))), open: "0.12", high: "0.15", low: "0.11", close: index === 20 ? "0.14" : "0.12", base_volume: "19" }))
+      } } });
     }
     return route.fulfill({status:200, json: url.pathname === "/order_book" ? {
       base:{asset_type:"native"},counter:{asset_type:"credit_alphanum4",asset_code:"USDC",asset_issuer:issuer},
@@ -72,16 +72,28 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await p.locator("#best-bid").innerText(),"0.125");
   assert.equal(await p.getByRole("button",{name:"Place paper order"}).isDisabled(),true);
   await p.getByLabel("Interval").selectOption("15m");
-  await p.getByText("1 traded bucket",{exact:false}).waitFor();
+  await p.getByText("21 traded buckets",{exact:false}).waitFor();
   assert.equal(await p.locator("#candle-open").innerText(),"0.12");
   assert.equal(await p.locator("#candle-volume").innerText(),"19");
-  assert.equal(await p.locator("#trade-chart rect").count(),1);
+  assert.equal(await p.locator("#trade-chart rect").count(),21);
   assert.ok(requests.some(([,url]) => new URL(url).searchParams.get("resolution") === "900000"));
+  await p.getByLabel("Price study").selectOption("20");
+  await p.getByText("SMA 20: 0.121 quote per base.").waitFor();
+  assert.equal(await p.locator(".study-line").count(), 1);
+  await p.getByRole("slider").focus();
+  await p.keyboard.press("ArrowLeft");
+  await p.getByText("SMA 20: 0.12 quote per base.").waitFor();
+  assert.match(await p.getByRole("slider").getAttribute("aria-valuetext"), /UTC; close 0.12/);
+  await p.getByLabel("Price study").selectOption("50");
+  await p.getByText("SMA 50: needs 50 consecutive completed candles.").waitFor();
+  await p.setViewportSize({width:390,height:844});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.setViewportSize({width:1440,height:960});
   await p.clock.install();
   const beforePoll = requests.length;
   await p.getByLabel("Auto-refresh (30s)").check();
   await p.clock.fastForward(31001);
-  await p.getByText("1 traded bucket",{exact:false}).waitFor();
+  await p.getByText("21 traded buckets",{exact:false}).waitFor();
   assert.ok(requests.length >= beforePoll + 3);
   await p.getByLabel("Auto-refresh (30s)").uncheck();
 
