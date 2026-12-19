@@ -1,12 +1,15 @@
 import { asset, assetKey, pairKey, fetchMarket, XLM, USDC } from "./market.mjs";
 import { createPaperLedger, validateTicket } from "./ticket.mjs";
 import { createDemoMarket } from "./demo.mjs";
+import { CANDLE_INTERVALS, fetchCandles } from "./candles.mjs";
+import { renderCandles } from "./candle-chart.mjs";
 
 const $ = (id) => document.getElementById(id);
 const separate = (a, b) => pairKey(a, b);
 const defaults = { demo: [[XLM, USDC]], testnet: [], mainnet: [[XLM, USDC]] };
 const demoMarket = createDemoMarket();
 let network = "demo", selected, activeMarket, request, generation = 0, tick = 0, blotter = "orders";
+let candleRequest, candleGeneration = 0, refreshTimer;
 const ledger = createPaperLedger();
 const elements = { refresh: $("refresh"), ticket: $("ticket-form"), message: $("ticket-message") };
 
@@ -119,6 +122,9 @@ function svg(type, attrs) {
 function chart(trades) {
   const el = $("trade-chart");
   el.replaceChildren();
+  el.setAttribute("aria-label", "Recent trade prices");
+  $("candle-summary").hidden = true;
+  $("chart-empty").textContent = "No trades to chart yet.";
   const prices = [...trades].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
     .map((entry) => Number(entry.price)).filter((p) => p > 0 && Number.isFinite(p));
   $("chart-empty").hidden = prices.length >= 2;
@@ -155,9 +161,54 @@ function renderMarket(market) {
     populate(side, (market?.[side] || []).slice(0, 8).map((l) => [limitPrecision(l.price), limitPrecision(l.amount)]), 2, "No levels");
   }
   populate("trades", (market?.trades || []).slice(0, 8).map((t) => [time(t.time), limitPrecision(t.price), limitPrecision(t.amount)]), 3, "No trades");
-  chart(market?.trades || []);
+  if ($("chart-interval").value === "recent") chart(market?.trades || []);
 }
 
+
+function clearCandles() {
+  candleRequest?.abort();
+  ++candleGeneration;
+}
+async function refreshChart() {
+  clearCandles();
+  const interval = $("chart-interval").value;
+  const recent = interval === "recent" || network === "demo";
+  $("chart-kind").textContent = recent ? "RECENT EXECUTIONS" : "HORIZON TRADE AGGREGATIONS";
+  if (recent) {
+    chart(activeMarket?.trades || []);
+    $("chart-status").textContent = "";
+    return;
+  }
+  if (!selected) {
+    renderCandles();
+    $("chart-status").textContent = "Select a market first.";
+    return;
+  }
+  const id = candleGeneration, net = network, pair = selected;
+  candleRequest = new AbortController();
+  const { signal } = candleRequest;
+  renderCandles();
+  $("chart-empty").hidden = true;
+  $("chart-status").textContent = "Loading historical trade buckets…";
+  try {
+    const { candles } = await fetchCandles(net, ...pair, interval, { signal });
+    if (id !== candleGeneration) return;
+    renderCandles(candles);
+    $("chart-status").textContent = `${candles.length} traded bucket${candles.length === 1 ? "" : "s"} · Missing time buckets are not filled with synthetic prices.`;
+  } catch (error) {
+    if (id !== candleGeneration || signal.aborted) return;
+    $("chart-empty").hidden = true;
+    $("chart-status").textContent = `Couldn’t load historical prices. ${error.message}`;
+  }
+}
+function updateRefreshTimer() {
+  clearInterval(refreshTimer);
+  if (network !== "demo" && selected && $("auto-refresh").checked && !document.hidden) {
+    refreshTimer = setInterval(() => {
+      if (!document.hidden && network !== "demo" && selected) void refresh();
+    }, 30000);
+  }
+}
 
 function setStatus(connection, marketText) {
   $("connection-status").textContent = connection;
@@ -169,6 +220,7 @@ async function refresh() {
   const expected = ++generation;
   activeMarket = undefined;
   const pair = selected;
+  if ($("chart-interval").value !== "recent") void refreshChart();
   if (!pair) {
     renderMarket();
     setStatus(network === "testnet" ? "Testnet · no pair" : "No market selected", "Add an asset pair to load its market.");
@@ -200,6 +252,17 @@ async function refresh() {
 
 function selectPair(pair) {
   selected = pair;
+  clearCandles();
+  const marketControlsHidden = network === "demo" || !pair;
+  $("interval-control").hidden = marketControlsHidden;
+  $("auto-control").hidden = marketControlsHidden;
+  if (marketControlsHidden) {
+    $("chart-interval").value = "recent";
+    $("auto-refresh").checked = false;
+  }
+  $("chart-status").textContent = "";
+  $("chart-kind").textContent = $("chart-interval").value === "recent" ? "RECENT EXECUTIONS" : "HORIZON TRADE AGGREGATIONS";
+  updateRefreshTimer();
   elements.ticket.reset();
   renderMarket();
   const h = $("pair-title"); h.replaceChildren();
@@ -258,6 +321,8 @@ document.querySelectorAll("[data-network]").forEach((control) => control.addEven
   const next = control.dataset.network;
   if (next === network) return;
   network = next;
+  $("chart-interval").value = "recent";
+  $("auto-refresh").checked = false;
   document.querySelectorAll("[data-network]").forEach((b) => b.setAttribute("aria-pressed", String(b === control)));
   $("pair-message").textContent = "";
   selectPair(watchlists[network][0]);
@@ -283,6 +348,14 @@ $("pair-form").addEventListener("submit", (event) => {
     selectPair([base, quote]);
   } catch (error) { $("pair-message").textContent = error.message; }
 });
+for (const interval of Object.keys(CANDLE_INTERVALS)) {
+  const opt = node("option", interval);
+  opt.value = interval;
+  $("chart-interval").append(opt);
+}
+$("chart-interval").addEventListener("change", refreshChart);
+$("auto-refresh").addEventListener("change", updateRefreshTimer);
+document.addEventListener("visibilitychange", updateRefreshTimer);
 elements.refresh.addEventListener("click", refresh);
 elements.ticket.addEventListener("input", () => {
   try {

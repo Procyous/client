@@ -37,7 +37,10 @@
         <section class="panel market">
           <div class="panel-heading market-head">
             <div><span class="eyebrow">SPOT MARKET</span><h1 id="pair-title">XLM <span>/</span> USDC</h1><p id="pair-id" class="pair-id"></p></div>
-            <button id="refresh" type="button" class="outline">↻ <span>Refresh</span></button>
+            <div class="market-controls">
+              <button id="refresh" type="button" class="outline">↻ <span>Refresh</span></button>
+              <label id="auto-control" hidden><input id="auto-refresh" type="checkbox"> Auto-refresh (30s)</label>
+            </div>
           </div>
           <dl class="metrics">
             <div><dt>Last trade</dt><dd id="last-price">—</dd></div>
@@ -46,9 +49,17 @@
             <div><dt>Spread</dt><dd id="spread">—</dd></div>
           </dl>
           <div class="chart">
-            <div class="chart-head"><div><span class="eyebrow">RECENT EXECUTIONS</span><h2>Price history</h2></div><span class="subtle">Quote units per base</span></div>
+            <div class="chart-head">
+              <div><span class="eyebrow" id="chart-kind">RECENT EXECUTIONS</span><h2>Price history</h2></div>
+              <label class="interval-control" id="interval-control" hidden>Interval <select id="chart-interval"><option value="recent">Recent fills</option></select></label>
+            </div>
             <svg id="trade-chart" viewBox="0 0 640 188" role="img" aria-label="Recent trade prices"></svg>
             <p id="chart-empty" class="table-empty" hidden>No trades to chart yet.</p>
+            <div id="candle-summary" hidden>
+              <span id="candle-time"></span>
+              <dl><div><dt>Open</dt><dd id="candle-open"></dd></div><div><dt>High</dt><dd id="candle-high"></dd></div><div><dt>Low</dt><dd id="candle-low"></dd></div><div><dt>Close</dt><dd id="candle-close"></dd></div><div><dt>Base volume</dt><dd id="candle-volume"></dd></div></dl>
+            </div>
+            <p id="chart-status" class="chart-status" role="status"></p>
           </div>
           <p id="market-message" class="market-message" role="status"></p>
         </section>

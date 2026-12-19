@@ -29,6 +29,12 @@ const server = http.createServer(async (req, res) => {
     requests.push([route.request().method(),route.request().url()]);
     if(fail) return route.fulfill({status:429,body:"rate limit"});
     const url = new URL(route.request().url());
+    if (url.pathname === "/trade_aggregations") {
+      const stamp = Number(url.searchParams.get("end_time")) - Number(url.searchParams.get("resolution"));
+      return route.fulfill({ status: 200, json: { _embedded: { records: [
+        { timestamp: String(stamp), open: "0.12", high: "0.15", low: "0.11", close: "0.14", base_volume: "19" }
+      ] } } });
+    }
     return route.fulfill({status:200, json: url.pathname === "/order_book" ? {
       base:{asset_type:"native"},counter:{asset_type:"credit_alphanum4",asset_code:"USDC",asset_issuer:issuer},
       bids:[{price_r:{n:1,d:8},amount:"12.5000000"}],asks:[{price_r:{n:1,d:6},amount:"101.0000000"}]
@@ -65,6 +71,20 @@ const server = http.createServer(async (req, res) => {
   await p.getByText("Mainnet · Horizon",{exact:true}).waitFor();
   assert.equal(await p.locator("#best-bid").innerText(),"0.125");
   assert.equal(await p.getByRole("button",{name:"Place paper order"}).isDisabled(),true);
+  await p.getByLabel("Interval").selectOption("15m");
+  await p.getByText("1 traded bucket",{exact:false}).waitFor();
+  assert.equal(await p.locator("#candle-open").innerText(),"0.12");
+  assert.equal(await p.locator("#candle-volume").innerText(),"19");
+  assert.equal(await p.locator("#trade-chart rect").count(),1);
+  assert.ok(requests.some(([,url]) => new URL(url).searchParams.get("resolution") === "900000"));
+  await p.clock.install();
+  const beforePoll = requests.length;
+  await p.getByLabel("Auto-refresh (30s)").check();
+  await p.clock.fastForward(31001);
+  await p.getByText("1 traded bucket",{exact:false}).waitFor();
+  assert.ok(requests.length >= beforePoll + 3);
+  await p.getByLabel("Auto-refresh (30s)").uncheck();
+
   fail=true;
   await p.getByRole("button",{name:"Refresh",exact:false}).click();
   await p.getByText("Mainnet · unavailable",{exact:true}).waitFor();
@@ -75,7 +95,7 @@ const server = http.createServer(async (req, res) => {
   await p.setViewportSize({width:390,height:844});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.equal(errors.length,0,errors.join("\n"));
-  console.log("Chromium: demo/watchlist persistence, exact ticket, three fills, cancel, read-only Mainnet, 429 recovery, empty Testnet, and 390px layout passed.");
+  console.log("Chromium: OHLC render and opt-in polling, demo/watchlist persistence, exact ticket, three fills, cancel, read-only Mainnet, 429 recovery, empty Testnet, and 390px layout passed.");
 })().catch((e)=>{console.error(e);process.exitCode=1;}).finally(async () => {
   if (browser) await browser.close();
   server.close();
