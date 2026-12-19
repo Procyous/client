@@ -17,6 +17,21 @@
       </div>
       <span class="top-right"><span class="status-dot"></span><span id="connection-status" role="status">Demo · offline</span></span>
     </header>
+    <div class="workspace-bar">
+      <label for="desk-layout">Layout
+        <select id="desk-layout">
+          <option value="standard">Standard</option>
+          <option value="wide">Wide chart</option>
+          <option value="stacked">Stacked</option>
+        </select>
+      </label>
+      <span id="desk-layout-status" class="sr" role="status"></span>
+      <nav aria-label="Jump to workspace panel">
+        <a href="#pair-title">Market</a>
+        <a href="#ticket-heading">Order ticket</a>
+        <a href="#blotter-heading">Activity</a>
+      </nav>
+    </div>
     <main id="desk">
       <aside class="panel watch">
         <div class="panel-heading"><div><span class="eyebrow">WORKSPACE</span><h2>Watchlist</h2></div></div>
@@ -36,7 +51,7 @@
       <section class="markets" aria-label="Market workspace">
         <section class="panel market">
           <div class="panel-heading market-head">
-            <div><span class="eyebrow">SPOT MARKET</span><h1 id="pair-title">XLM <span>/</span> USDC</h1><p id="pair-id" class="pair-id"></p></div>
+            <div><span class="eyebrow">SPOT MARKET</span><h1 id="pair-title" tabindex="-1">XLM <span>/</span> USDC</h1><p id="pair-id" class="pair-id"></p></div>
             <button id="refresh" type="button" class="outline">↻ <span>Refresh</span></button>
           </div>
           <dl class="metrics">
@@ -67,7 +82,7 @@
         </div>
       </section>
       <aside class="panel ticket">
-        <div class="panel-heading"><div><span class="eyebrow">STRATEGY PRACTICE</span><h2>Limit order</h2></div><span class="pill">PAPER</span></div>
+        <div class="panel-heading"><div><span class="eyebrow">STRATEGY PRACTICE</span><h2 id="ticket-heading" tabindex="-1">Limit order</h2></div><span class="pill">PAPER</span></div>
         <form id="ticket-form">
           <fieldset id="ticket-fields">
             <legend class="sr">Paper order</legend>
@@ -86,13 +101,14 @@
         <p class="aside-note" id="mode-note">Simulated execution only. No wallet, funds, or blockchain transactions.</p>
       </aside>
       <section class="panel blotter" aria-label="Paper order activity">
-        <div class="panel-heading"><div><span class="eyebrow">PAPER SESSION</span><h2>Order blotter</h2></div><div class="blotter-controls" role="group" aria-label="Paper activity view"><button type="button" data-blotter="orders" aria-pressed="true">Orders</button><button type="button" data-blotter="fills" aria-pressed="false">Fills</button></div></div>
+        <div class="panel-heading"><div><span class="eyebrow">PAPER SESSION</span><h2 id="blotter-heading" tabindex="-1">Order blotter</h2></div><div class="blotter-controls" role="group" aria-label="Paper activity view"><button type="button" data-blotter="orders" aria-pressed="true">Orders</button><button type="button" data-blotter="fills" aria-pressed="false">Fills</button></div></div>
         <div class="table-wrap">
           <table><thead id="blotter-head"></thead><tbody id="blotter-body"></tbody></table>
         </div>
       </section>
     </main>
     <footer><span>PROCY<span class="brand-accent">OUS</span> · Stellar market workspace</span><a href="https://github.com/Procyous/client">Source and license ↗</a></footer>
+    <script type="module" src="./app/workspace.mjs"></script>
     <script type="module" src="./app/desk.mjs"></script>
   </body>
 </html>
