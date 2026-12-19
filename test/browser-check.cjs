@@ -74,7 +74,49 @@ const server = http.createServer(async (req, res) => {
   await p.getByRole("button",{name:"Demo",exact:true}).click();
   await p.setViewportSize({width:390,height:844});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.unroute(/https:\/\/horizon(-testnet)?\.stellar\.org\//);
+  let portfolioCalls = [];
+  const native = { asset_type: "native" };
+  const credit = { asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: issuer };
+  const offer = (id) => ({ id, paging_token: String(id), seller: issuer, selling: native, buying: credit,
+    price_r: { n: 1, d: 8 }, price: "0.1250000", amount: "1.0000000" });
+  await p.route(/https:\/\/horizon(-testnet)?\.stellar\.org\//, async (route) => {
+    const url = new URL(route.request().url());
+    assert.equal(route.request().method(), "GET");
+    portfolioCalls.push(url);
+    if (url.hostname.includes("testnet")) return route.fulfill({ status: 404, body: "{}" });
+    if (url.pathname.endsWith("/offers")) {
+      const records = url.searchParams.has("cursor") ? [offer(10)] : Array.from({ length: 20 }, (_, i) => offer(30 - i));
+      return route.fulfill({ json: { _embedded: { records } } });
+    }
+    if (url.pathname.endsWith("/transactions")) return route.fulfill({ json: {
+      _embedded: { records: [{ hash: "a".repeat(64), paging_token: "6397392", created_at: "2026-01-01T00:00:00Z",
+        source_account: issuer, successful: true }] }
+    } });
+    return route.fulfill({ json: { account_id: issuer, balances: [{ ...native, balance: "45.0000000" }] } });
+  });
+  await p.getByRole("link", { name: "Portfolio" }).click();
+  await p.getByRole("heading", { name: "Portfolio" }).waitFor();
+  await p.getByLabel("Public account address").fill("S" + "A".repeat(55));
+  await p.getByRole("button", { name: "Load account" }).click();
+  await p.getByText("Enter a valid public Stellar G-address.").waitFor();
+  assert.equal(portfolioCalls.length, 0);
+  await p.getByLabel("Public account address").fill(issuer);
+  await p.getByRole("button", { name: "Load account" }).click();
+  await p.getByText("Loaded 1 balance entries on Mainnet.").waitFor();
+  assert.equal(await p.locator("#account-offers tr").count(), 20);
+  await p.getByRole("button", { name: "More offers" }).click();
+  await p.getByText("Showing 21 offers on Mainnet.").waitFor();
+  assert.equal(await p.locator("#account-offers tr").count(), 21);
+  assert.ok(portfolioCalls.some((url) => url.searchParams.get("cursor") === "11"));
+  await p.getByLabel("Network").selectOption("testnet");
+  assert.equal(await p.locator("#account-sections").isVisible(), false);
+  await p.getByRole("button", { name: "Load account" }).click();
+  await p.getByText(/account.*not found/i).waitFor();
+  assert.equal(await p.locator("#account-sections").isVisible(), false);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(errors.length,0,errors.join("\n"));
+  console.log("Chromium: portfolio input validation, Mainnet, offer pagination, Testnet not-found, and mobile layout passed.");
   console.log("Chromium: demo/watchlist persistence, exact ticket, three fills, cancel, read-only Mainnet, 429 recovery, empty Testnet, and 390px layout passed.");
 })().catch((e)=>{console.error(e);process.exitCode=1;}).finally(async () => {
   if (browser) await browser.close();

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Inspect a public Stellar account in the Procyous workstation.">
+  <title>Procyous · Stellar Portfolio</title>
+  <link rel="stylesheet" href="./app/desk.css">
+  <link rel="stylesheet" href="./app/portfolio.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./index.html" aria-label="Procyous trading desk"><span class="brand-mark" aria-hidden="true">◈</span><span>PROCY<span class="brand-accent">OUS</span><small>STELLAR DEX DESK</small></span></a>
+    <nav class="networks" aria-label="Workspaces">
+      <a href="./index.html">Trade desk</a><span class="pill" aria-current="page">Portfolio</span>
+    </nav>
+    <span class="top-right"><span class="status-dot"></span>Read-only · Horizon</span>
+  </header>
+  <main class="portfolio">
+    <section class="panel portfolio-lookup">
+      <div class="panel-heading">
+        <div><span class="eyebrow">PUBLIC ACCOUNTS</span><h1>Portfolio</h1></div>
+        <span class="pill">NO WALLET ACCESS</span>
+      </div>
+      <form id="portfolio-form" class="lookup-form">
+        <label>Network
+          <select name="network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet</option></select>
+        </label>
+        <label>Public account address
+          <input name="address" required maxlength="56" spellcheck="false" autocomplete="off" placeholder="G…">
+        </label>
+        <button class="submit" type="submit">Load account</button>
+      </form>
+      <div class="portfolio-help">
+        <p>Use a public G-address. It is sent to Stellar Horizon for the selected network and isn’t saved by Procyous.</p>
+        <p id="portfolio-status" role="status">Enter an account to see its public ledger activity.</p>
+      </div>
+    </section>
+    <div id="account-sections" hidden>
+      <div class="portfolio-heading">
+        <span class="pill" id="account-network"></span>
+        <span id="account-summary"></span>
+      </div>
+      <div class="portfolio-grid">
+        <section class="panel balance-panel">
+          <div class="panel-heading"><div><span class="eyebrow">HOLDINGS AND TRUSTLINES</span><h2>Balances</h2></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Asset</th><th scope="col">Balance</th><th scope="col">Trust limit</th><th scope="col">Selling liabilities</th></tr></thead>
+            <tbody id="account-balances"></tbody>
+          </table></div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><span class="eyebrow">CURRENT ON-CHAIN OFFERS</span><h2>Open offers</h2></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Offer</th><th scope="col">Selling</th><th scope="col">Buying</th><th scope="col">Remaining</th><th scope="col">Limit price</th></tr></thead>
+            <tbody id="account-offers"></tbody>
+          </table></div>
+          <div class="portfolio-pagination"><button id="more-offers" type="button" hidden>More offers</button></div>
+        </section>
+      </div>
+      <section class="panel portfolio-history">
+        <div class="panel-heading"><div><span class="eyebrow">PUBLIC LEDGER ACTIVITY</span><h2>Transactions</h2></div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Hash</th><th scope="col">Closed (UTC)</th><th scope="col">Source account</th><th scope="col">Status</th></tr></thead>
+          <tbody id="account-transactions"></tbody>
+        </table></div>
+        <div class="portfolio-pagination"><button id="more-transactions" type="button" hidden>More transactions</button></div>
+      </section>
+    </div>
+  </main>
+  <footer><span>PROCY<span class="brand-accent">OUS</span> · Stellar market workspace</span><a href="https://github.com/Procyous/client">Source and license ↗</a></footer>
+  <script type="module" src="./app/portfolio-ui.mjs"></script>
+</body>
+</html>
