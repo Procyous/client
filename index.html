@@ -78,11 +78,16 @@
             <label>Amount <span class="unit" id="amount-unit">XLM</span><input name="amount" inputmode="decimal" maxlength="24" required placeholder="0.00"></label>
             <label>Limit price <span class="unit" id="price-unit">USDC per XLM</span><input name="price" inputmode="decimal" maxlength="24" required placeholder="0.00"></label>
             <div class="total"><span>Estimated notional</span><output id="total">—</output></div>
-            <button class="submit" type="submit">Place paper order</button>
+            <button class="submit" id="ticket-submit" type="submit">Place paper order</button>
+            <button class="outline replay" id="reset-amend" type="button" hidden>Exit amendment</button>
             <button class="outline replay" id="advance-demo" type="button">Advance demo market</button>
           </fieldset>
         </form>
         <output id="ticket-message" class="ticket-message" role="status"></output>
+        <section class="paper-funds" aria-label="Simulated funds" id="paper-funds">
+          <div class="panel-heading"><div><span class="eyebrow">SIMULATED BUYING POWER</span><h2>Paper balances</h2></div></div>
+          <table><thead><tr><th scope="col">Asset</th><th scope="col">Available</th><th scope="col">Reserved</th></tr></thead><tbody id="paper-balances"></tbody></table>
+        </section>
         <p class="aside-note" id="mode-note">Simulated execution only. No wallet, funds, or blockchain transactions.</p>
       </aside>
       <section class="panel blotter" aria-label="Paper order activity">

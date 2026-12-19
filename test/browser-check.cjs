@@ -51,6 +51,8 @@ const server = http.createServer(async (req, res) => {
   assert.match(await p.locator("#total").innerText(),/36\.25 USDC/);
   await p.getByRole("button",{name:"Place paper order"}).click();
   await p.getByText("Paper order paper-1 placed.",{exact:false}).waitFor();
+  assert.match(await p.locator("#paper-balances").innerText(), /963\.75\s+36\.25/);
+
   await p.getByRole("button",{name:"Advance demo market"}).click();
   await p.getByText("3 simulated fills.",{exact:true}).waitFor();
   await p.getByRole("button",{name:"Fills",exact:true}).click();
@@ -59,8 +61,13 @@ const server = http.createServer(async (req, res) => {
   await p.locator('[name="price"]').fill("0.01");
   await p.getByRole("button",{name:"Place paper order"}).click();
   await p.getByRole("button",{name:"Orders",exact:true}).click();
-  await p.getByRole("button",{name:"Cancel paper order paper-2",exact:true}).click();
-  await p.getByText("Canceled paper order paper-2.",{exact:true}).waitFor();
+  await p.getByRole("button",{name:"Amend paper order paper-2",exact:true}).click();
+  await p.locator('[name="amount"]').fill("21");
+  await p.getByRole("button",{name:"Replace paper order"}).click();
+  await p.getByText("Paper order paper-2 replaced by paper-3.",{exact:true}).waitFor();
+  assert.match(await p.locator("#paper-balances").innerText(), /0\.21/);
+  await p.getByRole("button",{name:"Cancel paper order paper-3",exact:true}).click();
+  await p.getByText("Canceled paper order paper-3.",{exact:true}).waitFor();
   await p.getByRole("button",{name:"Mainnet",exact:true}).click();
   await p.getByText("Mainnet · Horizon",{exact:true}).waitFor();
   assert.equal(await p.locator("#best-bid").innerText(),"0.125");
@@ -75,7 +82,7 @@ const server = http.createServer(async (req, res) => {
   await p.setViewportSize({width:390,height:844});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.equal(errors.length,0,errors.join("\n"));
-  console.log("Chromium: demo/watchlist persistence, exact ticket, three fills, cancel, read-only Mainnet, 429 recovery, empty Testnet, and 390px layout passed.");
+  console.log("Chromium: paper holds and amendments, demo/watchlist persistence, exact ticket, three fills, cancel, read-only Mainnet, 429 recovery, empty Testnet, and 390px layout passed.");
 })().catch((e)=>{console.error(e);process.exitCode=1;}).finally(async () => {
   if (browser) await browser.close();
   server.close();

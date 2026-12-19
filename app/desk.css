@@ -89,3 +89,10 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:10px clamp(16
 @media(max-width:1050px){#desk{grid-template-columns:minmax(155px,.73fr) minmax(0,2.6fr) minmax(208px,1fr)}.market-tables{grid-template-columns:1fr}.metrics div{padding:8px 8px}}
 @media(max-width:760px){.top{height:auto;padding:11px 13px;flex-wrap:wrap}.top-right{width:100%}#desk{grid-template-columns:minmax(0,1fr);gap:11px;padding-top:12px}.market-tables{grid-template-columns:repeat(2,minmax(0,1fr))}.blotter{grid-column:1}.watchlist{display:flex;flex-wrap:wrap}.watchlist li{max-width:calc(100% - 18px)}.aside-note{padding-top:6px}}
 @media(max-width:475px){.market-tables{grid-template-columns:1fr}.top{gap:9px}.brand{font-size:13px;letter-spacing:.1em}.brand-mark{width:32px;height:32px}.networks button{padding:5px 7px;font-size:11px}td,th{padding:5px 5px}}
+
+.paper-funds{margin-top:12px;border-top:1px solid var(--line)}
+.paper-funds .panel-heading{padding-bottom:8px}
+.paper-funds table{margin:0 11px;width:calc(100% - 22px)}
+.paper-funds td,.paper-funds th{font-size:10px}
+.paper-funds td{overflow-wrap:anywhere;white-space:normal}
+.blotter td:last-child button+button{margin-left:5px}

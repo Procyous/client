@@ -1,5 +1,6 @@
 import { asset, assetKey, pairKey, fetchMarket, XLM, USDC } from "./market.mjs";
-import { createPaperLedger, validateTicket } from "./ticket.mjs";
+import { validateTicket } from "./ticket.mjs";
+import { createPaperAccount } from "./paper-account.mjs";
 import { createDemoMarket } from "./demo.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -7,7 +8,21 @@ const separate = (a, b) => pairKey(a, b);
 const defaults = { demo: [[XLM, USDC]], testnet: [], mainnet: [[XLM, USDC]] };
 const demoMarket = createDemoMarket();
 let network = "demo", selected, activeMarket, request, generation = 0, tick = 0, blotter = "orders";
-const ledger = createPaperLedger();
+const ledger = createPaperAccount([{ asset: XLM, balance: "1000" }, { asset: USDC, balance: "1000" }]);
+let amendId;
+function endAmendment() {
+  amendId = undefined;
+  $("ticket-submit").textContent = "Place paper order";
+  $("reset-amend").hidden = true;
+}
+function renderFunds() {
+  $("paper-funds").hidden = network !== "demo";
+  if (network !== "demo") return;
+  const balanceRows = ledger.snapshot().balances.map(({ asset: a, available, held }) => [
+    a.issuer ? node("span", `${a.code} · ${a.issuer.slice(-4)}`) : a.code, available, held
+  ]);
+  populate("paper-balances", balanceRows, 3, "No simulated funds.");
+}
 const elements = { refresh: $("refresh"), ticket: $("ticket-form"), message: $("ticket-message") };
 
 function parseAsset(value) {
@@ -200,6 +215,7 @@ async function refresh() {
 
 function selectPair(pair) {
   selected = pair;
+  endAmendment();
   elements.ticket.reset();
   renderMarket();
   const h = $("pair-title"); h.replaceChildren();
@@ -216,11 +232,13 @@ function selectPair(pair) {
   $("ticket-fields").disabled = network !== "demo" || !pair;
   elements.refresh.disabled = !pair;
   $("mode-note").textContent = network === "demo"
-    ? "Simulated execution only. No wallet, funds, or blockchain transactions."
+    ? "Starts with 1,000 simulated XLM and 1,000 simulated USDC. No fees, wallet, or blockchain transactions."
     : "This network is read-only. Switch to Demo to practice with paper orders.";
   elements.message.textContent = "";
   $("total").textContent = "—";
   renderWatchlist();
+  renderFunds();
+  renderBlotter();
   void refresh();
 }
 
@@ -237,10 +255,34 @@ function renderBlotter() {
     if (filled) return [entry.orderId, pair(entry), entry.side, entry.amount, entry.price, entry.quoteTotal];
     let action = "—";
     if (entry.status === "open" || entry.status === "partial") {
-      action = button("Cancel", () => {
-        if (ledger.cancel(entry.id)) { elements.message.textContent = `Canceled paper order ${entry.id}.`; renderBlotter(); }
+      const controls = node("span");
+      const cancel = button("Cancel", () => {
+        if (!ledger.cancel(entry.id)) return;
+        if (entry.id === amendId) { endAmendment(); elements.ticket.reset(); $("total").textContent = "—"; }
+        elements.message.textContent = `Canceled paper order ${entry.id}.`;
+        renderFunds();
+        renderBlotter();
       });
-      action.setAttribute("aria-label", `Cancel paper order ${entry.id}`);
+      cancel.setAttribute("aria-label", `Cancel paper order ${entry.id}`);
+      const amend = button("Amend", () => {
+        const base = asset(entry.base.code, entry.base.issuer || undefined);
+        const quote = asset(entry.quote.code, entry.quote.issuer || undefined);
+        selectPair([base, quote]);
+        amendId = entry.id;
+        elements.ticket.elements.side.value = entry.side;
+        elements.ticket.elements.amount.value = entry.remaining;
+        elements.ticket.elements.price.value = entry.price;
+        $("ticket-submit").textContent = "Replace paper order";
+        $("reset-amend").hidden = false;
+        elements.message.textContent = `Replacing ${entry.id}. Amount is the new remaining quantity; the new order loses its old queue position.`;
+        elements.ticket.dispatchEvent(new Event("input"));
+        elements.ticket.elements.amount.focus();
+      });
+      amend.setAttribute("aria-label", `Amend paper order ${entry.id}`);
+      amend.disabled = network !== "demo";
+      cancel.disabled = network !== "demo";
+      controls.append(amend, cancel);
+      action = controls;
     }
     return [entry.id, pair(entry), entry.side, entry.amount, entry.price, entry.remaining, entry.status, action];
   });
@@ -290,13 +332,28 @@ elements.ticket.addEventListener("input", () => {
     $("total").textContent = `${quoteTotal} ${quote.code}`;
   } catch { $("total").textContent = "—"; }
 });
+$("reset-amend").addEventListener("click", () => {
+  endAmendment();
+  elements.ticket.reset();
+  $("total").textContent = "—";
+  elements.message.textContent = "Amendment closed. The existing order is unchanged.";
+});
 elements.ticket.addEventListener("submit", (event) => {
   event.preventDefault();
   if (network !== "demo") return;
   try {
     if (ledger.snapshot().orders.length >= 500) throw new Error("Paper session limit reached. Reload to start a new session.");
-    const result = ledger.place(ticket());
-    elements.message.textContent = `Paper order ${result.id} placed. Advance the demo market to match against a new snapshot.`;
+    const original = amendId;
+    const result = original ? ledger.amend(original, ticket()) : ledger.place(ticket());
+    if (original) {
+      endAmendment();
+      elements.ticket.reset();
+      $("total").textContent = "—";
+      elements.message.textContent = `Paper order ${original} replaced by ${result.id}.`;
+    } else {
+      elements.message.textContent = `Paper order ${result.id} placed. Advance the demo market to match against a new snapshot.`;
+    }
+    renderFunds();
     renderBlotter();
   } catch (error) { elements.message.textContent = error.message; }
 });
@@ -313,6 +370,7 @@ $("advance-demo").addEventListener("click", async () => {
     const [base, quote] = selected;
     const fills = ledger.match({ id: activeMarket.id, base, quote, bids: activeMarket.bids, asks: activeMarket.asks });
     elements.message.textContent = fills.length ? `${fills.length} simulated fill${fills.length === 1 ? "" : "s"}.` : "No paper orders crossed the new snapshot.";
+    renderFunds();
     renderBlotter();
   } catch (error) { elements.message.textContent = error.message; }
 });
