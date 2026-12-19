@@ -99,3 +99,11 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:10px clamp(16
 #candle-summary{padding:5px 9px;border:1px solid var(--line);border-radius:6px;margin:0 0 7px;color:var(--muted);font:10px/1.7 var(--mono)}
 #candle-summary dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #candle-summary dd{color:var(--text);overflow-wrap:anywhere}
+
+.discovery-list { list-style: none; padding: 0; margin: .7rem 0; display: grid; gap: .55rem; }
+.discovery-list li { display: grid; gap: .35rem; padding: .55rem; border: 1px solid #263747; border-radius: .35rem; }
+.discovery-list code { overflow-wrap: anywhere; white-space: normal; font-size: .72rem; }
+.discovery-list button { font-size: .75rem; min-height: 2.1rem; }
+.discovery-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
+#asset-discovery p, #price-alerts p { line-height: 1.45; }
+#asset-status, #alert-status { overflow-wrap: anywhere; }
