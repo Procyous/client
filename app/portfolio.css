@@ -1,0 +1,17 @@
+.portfolio{max-width:1380px;margin:0 auto;min-height:calc(100vh - 140px);padding:24px clamp(12px,4vw,54px)}
+.portfolio-lookup,.portfolio-history,.portfolio-grid{margin-bottom:15px}
+.lookup-form{display:grid;grid-template-columns:minmax(105px,.55fr) minmax(0,4fr) minmax(138px,.85fr);gap:12px;align-items:end;padding:0 15px}
+.lookup-form label{margin:0}
+.lookup-form .submit{margin:0;min-height:36px}
+.lookup-form select{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--text);margin-top:4px;min-height:36px;font:12px var(--mono)}
+.lookup-form select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.portfolio-help{padding:10px 15px 13px;color:var(--muted);font-size:11px}
+#portfolio-status{color:var(--text);padding-top:5px}
+.portfolio-grid{display:grid;grid-template-columns:1fr 1.18fr;gap:15px;align-items:start}
+.portfolio-heading{display:flex;align-items:center;gap:10px;padding:3px 2px 13px;color:var(--muted);overflow-wrap:anywhere;font:11px var(--mono)}
+.portfolio-pagination{padding:0 12px 11px}
+.portfolio-pagination:not(:has(button:not([hidden]))){display:none}
+.portfolio nav a,.top nav a,.portfolio-nav{align-self:center;font-size:12px;padding:4px 8px;white-space:nowrap}
+.portfolio select:disabled,.portfolio button:disabled{opacity:.6}
+@media(max-width:780px){.portfolio-grid{grid-template-columns:1fr}.lookup-form{grid-template-columns:minmax(105px,.55fr) minmax(0,2fr)}.lookup-form .submit{grid-column:1/-1}}
+@media(max-width:450px){.lookup-form{grid-template-columns:1fr}}
