@@ -19,7 +19,8 @@ Serve `dist/` from a static host. No API keys, proxy service, or wallet connecti
 
 ## Trading desk
 
-- **Demo:** synthetic depth and trades, limit-order entry, price-time matching against finite simulated liquidity, partial fills, cancellation, and a session-only blotter. The session begins with 1,000 simulated XLM and 1,000 simulated USDC. Buy orders reserve quote funds; sell orders reserve base funds. An amendment replaces the remaining quantity at the new price and loses priority. Select **Advance demo market** to release the next snapshot. Fees and real execution are not modeled.
+- **Desk layout:** choose Standard, Wide chart, or Stacked. The choice stays in this browser, and keyboard-accessible jump links focus the market, order ticket, or activity. Narrow screens still stack panels.
+- **Demo:** synthetic depth and trades, limit-order entry, price-time matching against finite simulated liquidity, partial fills, cancellation, and a session-only blotter. The session begins with 1,000 simulated XLM and 1,000 simulated USDC. Buy orders reserve quote funds; sell orders reserve base funds. An amendment replaces the remaining quantity at the new price and loses priority. Select **Advance demo market** to release the next snapshot. Orders never execute on Stellar.
 - **Mainnet and Testnet:** read-only books and recent trades from public Stellar Horizon. Testnet starts without a selected market; add a pair with its Testnet issuer address. Mainnet includes the native XLM / Circle-issued USDC market.
 - **Watchlists:** save market pairs in this browser separately for each mode. A credit asset is identified by its code and issuer, not just its ticker. Paper orders are kept only in memory.
 - **Price history:** shows recent fills, not historical OHLC candles. Book quantities are in base units and prices are quote per base. Live markets are snapshots; **Refresh** requests a fresh one.
@@ -33,7 +34,7 @@ No transaction signing, submission, seed phrase handling, or real orders are pre
 | Area | Covered | Follow-up |
 | --- | --- | --- |
 | Markets | Watchlists, depth, trade tape, recent-fill plot | Subscription updates, OHLC, indicators, drawing tools, screeners, alerts |
-| Orders | Funded paper limit, holds, amendments, partial fills, cancel, blotter | Fee simulation, saved/exported blotter, native Testnet offer drafting |
+| Orders | Funded paper limit, holds, amendments, partial fills, cancel, blotter, local export, optional fees | Saved blotter, native Testnet offer drafting |
 | Portfolio | None | Read-only balances, trustlines, offers, transaction history, fills, and P&L methodology |
 | Wallet | None | Explicit network and wallet identity, externally signed Testnet order review, user-controlled submission |
 | Workspace | Per-network watchlists, narrow layouts | Saved workspaces, keyboard navigation and shortcuts, accessibility verification, offline state and failure recovery |

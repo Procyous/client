@@ -101,3 +101,12 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:10px clamp(16
 
 .paper-export:not([hidden]) { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; padding: 0 14px 10px; }
 .paper-export span, .paper-export output { color: var(--muted); font-size: .75rem; }
+
+.workspace-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;max-width:1600px;margin:auto;padding:12px clamp(12px,3vw,44px) 0;color:var(--muted)}
+.workspace-bar label{display:flex;align-items:center;gap:8px;margin:0;font:12px var(--mono)}
+.workspace-bar select{padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--text);font:12px var(--mono)}
+.workspace-bar nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.workspace-bar a:focus-visible,.workspace-bar select:focus-visible,#desk h1:focus-visible,#desk h2:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+#desk[data-layout="stacked"]{grid-template-columns:minmax(0,1fr);max-width:1080px}
+#desk[data-layout="stacked"] .blotter{grid-column:1}
+@media(min-width:1051px){#desk[data-layout="wide"]{grid-template-columns:180px minmax(0,1fr) 226px}}
