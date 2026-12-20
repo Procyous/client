@@ -46,13 +46,38 @@
             <output id="pair-message" role="status"></output>
           </form>
         </details>
+        <details class="pair-editor" id="asset-discovery" hidden>
+          <summary>Find issued assets</summary>
+          <form id="asset-search">
+            <label>Exact asset code <input name="code" required maxlength="12" placeholder="USDC"></label>
+            <button type="submit">Search Horizon</button>
+          </form>
+          <p>Codes are case-sensitive. A listed issuer is not an endorsement.</p>
+          <output id="asset-status" role="status"></output>
+          <ul id="asset-results" class="discovery-list"></ul>
+          <button id="asset-next" class="outline" type="button" hidden>Next asset page</button>
+        </details>
+        <details class="pair-editor" id="price-alerts" hidden>
+          <summary>Price alerts</summary>
+          <form id="alert-form">
+            <label>When the last trade <select name="direction"><option value="up">Crosses up to</option><option value="down">Crosses down to</option></select></label>
+            <label>Price in quote units <input name="threshold" inputmode="decimal" maxlength="27" required></label>
+            <button type="submit">Add alert for selected market</button>
+          </form>
+          <p>One-shot, in this tab only. Alerts check the selected market on Refresh or while visible with Auto-refresh on.</p>
+          <output id="alert-status" role="status"></output>
+          <ul id="alert-list" class="discovery-list"></ul>
+        </details>
         <p class="aside-note"><span class="key">BASE</span> first asset<br><span class="key">QUOTE</span> price unit</p>
       </aside>
       <section class="markets" aria-label="Market workspace">
         <section class="panel market">
           <div class="panel-heading market-head">
             <div><span class="eyebrow">SPOT MARKET</span><h1 id="pair-title" tabindex="-1">XLM <span>/</span> USDC</h1><p id="pair-id" class="pair-id"></p></div>
-            <button id="refresh" type="button" class="outline">↻ <span>Refresh</span></button>
+            <div class="market-controls">
+              <button id="refresh" type="button" class="outline">↻ <span>Refresh</span></button>
+              <label id="auto-control" hidden><input id="auto-refresh" type="checkbox"> Auto-refresh (30s)</label>
+            </div>
           </div>
           <dl class="metrics">
             <div><dt>Last trade</dt><dd id="last-price">—</dd></div>
@@ -61,9 +86,22 @@
             <div><dt>Spread</dt><dd id="spread">—</dd></div>
           </dl>
           <div class="chart">
-            <div class="chart-head"><div><span class="eyebrow">RECENT EXECUTIONS</span><h2>Price history</h2></div><span class="subtle">Quote units per base</span></div>
+            <div class="chart-head">
+              <div><span class="eyebrow" id="chart-kind">RECENT EXECUTIONS</span><h2>Price history</h2></div>
+              <label class="interval-control" id="interval-control" hidden>Interval <select id="chart-interval"><option value="recent">Recent fills</option></select></label>
+            </div>
             <svg id="trade-chart" viewBox="0 0 640 188" role="img" aria-label="Recent trade prices"></svg>
             <p id="chart-empty" class="table-empty" hidden>No trades to chart yet.</p>
+            <div id="candle-summary" hidden>
+              <span id="candle-time"></span>
+              <dl><div><dt>Open</dt><dd id="candle-open"></dd></div><div><dt>High</dt><dd id="candle-high"></dd></div><div><dt>Low</dt><dd id="candle-low"></dd></div><div><dt>Close</dt><dd id="candle-close"></dd></div><div><dt>Base volume</dt><dd id="candle-volume"></dd></div></dl>
+            </div>
+            <div id="candle-inspector" hidden>
+              <label>Inspect completed candle <input id="candle-position" type="range" min="0" step="1" aria-describedby="candle-time"></label>
+              <label>Price study <select id="candle-study"><option value="0">None</option><option value="20">SMA 20</option><option value="50">SMA 50</option></select></label>
+              <p id="study-reading" role="status"></p>
+            </div>
+            <p id="chart-status" class="chart-status" role="status"></p>
           </div>
           <p id="market-message" class="market-message" role="status"></p>
         </section>
