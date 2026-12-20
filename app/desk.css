@@ -66,7 +66,7 @@ summary{font-weight:650;color:var(--mint)}
 .ticket fieldset{padding:0;border:0;margin:0;min-width:0}
 label{display:block;color:var(--muted);font-size:11px;margin-bottom:10px}
 .unit{float:right;font-size:9px}
-input:not([type=radio]){width:100%;padding:8px 10px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--text);font:12px var(--mono)}
+input:not([type=radio]):not([type=checkbox]){width:100%;padding:8px 10px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--text);font:12px var(--mono)}
 .side-control{display:flex;gap:6px;margin-bottom:11px}
 .side-control label{flex:1;display:block;position:relative;cursor:pointer;margin:0}
 .side-control input{position:absolute;opacity:0;height:1px;width:1px}
@@ -89,6 +89,18 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:10px clamp(16
 @media(max-width:1050px){#desk{grid-template-columns:minmax(155px,.73fr) minmax(0,2.6fr) minmax(208px,1fr)}.market-tables{grid-template-columns:1fr}.metrics div{padding:8px 8px}}
 @media(max-width:760px){.top{height:auto;padding:11px 13px;flex-wrap:wrap}.top-right{width:100%}#desk{grid-template-columns:minmax(0,1fr);gap:11px;padding-top:12px}.market-tables{grid-template-columns:repeat(2,minmax(0,1fr))}.blotter{grid-column:1}.watchlist{display:flex;flex-wrap:wrap}.watchlist li{max-width:calc(100% - 18px)}.aside-note{padding-top:6px}}
 @media(max-width:475px){.market-tables{grid-template-columns:1fr}.top{gap:9px}.brand{font-size:13px;letter-spacing:.1em}.brand-mark{width:32px;height:32px}.networks button{padding:5px 7px;font-size:11px}td,th{padding:5px 5px}}
+
+.paper-funds{margin-top:12px;border-top:1px solid var(--line)}
+.paper-funds .panel-heading{padding-bottom:8px}
+.paper-funds label{display:flex;align-items:center;gap:8px;margin:4px 11px;font-size:12px}
+.paper-funds input[type=checkbox]{accent-color:var(--mint);flex:none}
+.paper-funds table{margin:0 11px;width:calc(100% - 22px)}
+.paper-funds td,.paper-funds th{font-size:10px}
+.paper-funds td{overflow-wrap:anywhere;white-space:normal}
+.blotter td:last-child button+button{margin-left:5px}
+
+.paper-export:not([hidden]) { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; padding: 0 14px 10px; }
+.paper-export span, .paper-export output { color: var(--muted); font-size: .75rem; }
 
 .workspace-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;max-width:1600px;margin:auto;padding:12px clamp(12px,3vw,44px) 0;color:var(--muted)}
 .workspace-bar label{display:flex;align-items:center;gap:8px;margin:0;font:12px var(--mono)}
