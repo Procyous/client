@@ -11,7 +11,7 @@ const separate = (a, b) => pairKey(a, b);
 const defaults = { demo: [[XLM, USDC]], testnet: [], mainnet: [[XLM, USDC]] };
 const demoMarket = createDemoMarket();
 let network = "demo", selected, activeMarket, request, generation = 0, tick = 0, blotter = "orders";
-let candleRequest, candleGeneration = 0, refreshTimer;
+let candleRequest, candleGeneration = 0, refreshTimer, renderedCandleKey;
 const ledger = createPaperLedger();
 const alerts = createPriceAlerts();
 let assetRequest, assetPage;
@@ -194,6 +194,7 @@ function chart(trades) {
   el.replaceChildren();
   el.setAttribute("aria-label", "Recent trade prices");
   $("candle-summary").hidden = true;
+  $("candle-inspector").hidden = true;
   $("chart-empty").textContent = "No trades to chart yet.";
   const prices = [...trades].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
     .map((entry) => Number(entry.price)).filter((p) => p > 0 && Number.isFinite(p));
@@ -245,6 +246,8 @@ async function refreshChart() {
   const recent = interval === "recent" || network === "demo";
   $("chart-kind").textContent = recent ? "RECENT EXECUTIONS" : "HORIZON TRADE AGGREGATIONS";
   if (recent) {
+    renderedCandleKey = undefined;
+    renderCandles();
     chart(activeMarket?.trades || []);
     $("chart-status").textContent = "";
     return;
@@ -255,18 +258,22 @@ async function refreshChart() {
     return;
   }
   const id = candleGeneration, net = network, pair = selected;
+  const candleKey = `${net}/${separate(...pair)}/${interval}`;
   candleRequest = new AbortController();
   const { signal } = candleRequest;
-  renderCandles();
+  if (candleKey !== renderedCandleKey) renderCandles();
   $("chart-empty").hidden = true;
   $("chart-status").textContent = "Loading historical trade buckets…";
   try {
     const { candles } = await fetchCandles(net, ...pair, interval, { signal });
     if (id !== candleGeneration) return;
-    renderCandles(candles);
+    renderedCandleKey = candleKey;
+    renderCandles(candles, CANDLE_INTERVALS[interval]);
     $("chart-status").textContent = `${candles.length} traded bucket${candles.length === 1 ? "" : "s"} · Missing time buckets are not filled with synthetic prices.`;
   } catch (error) {
     if (id !== candleGeneration || signal.aborted) return;
+    renderedCandleKey = undefined;
+    renderCandles();
     $("chart-empty").hidden = true;
     $("chart-status").textContent = `Couldn’t load historical prices. ${error.message}`;
   }
@@ -326,6 +333,7 @@ async function refresh() {
 
 function selectPair(pair) {
   selected = pair;
+  renderedCandleKey = undefined;
   $("price-alerts").hidden = network === "demo";
   $("alert-form").hidden = !pair;
   $("alert-status").textContent = "";
