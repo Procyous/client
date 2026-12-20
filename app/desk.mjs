@@ -3,6 +3,8 @@ import { createPaperLedger, validateTicket } from "./ticket.mjs";
 import { createDemoMarket } from "./demo.mjs";
 import { CANDLE_INTERVALS, fetchCandles } from "./candles.mjs";
 import { renderCandles } from "./candle-chart.mjs";
+import { discoverAssets, searchCode } from "./discovery.mjs";
+import { createPriceAlerts } from "./price-alerts.mjs";
 
 const $ = (id) => document.getElementById(id);
 const separate = (a, b) => pairKey(a, b);
@@ -11,6 +13,8 @@ const demoMarket = createDemoMarket();
 let network = "demo", selected, activeMarket, request, generation = 0, tick = 0, blotter = "orders";
 let candleRequest, candleGeneration = 0, refreshTimer, renderedCandleKey;
 const ledger = createPaperLedger();
+const alerts = createPriceAlerts();
+let assetRequest, assetPage;
 const elements = { refresh: $("refresh"), ticket: $("ticket-form"), message: $("ticket-message") };
 
 function parseAsset(value) {
@@ -56,6 +60,72 @@ function button(value, action, className) {
   out.addEventListener("click", action);
   return out;
 }
+function resetDiscovery() {
+  assetRequest?.abort();
+  assetPage = undefined;
+  $("asset-search").reset();
+  $("asset-results").replaceChildren();
+  $("asset-next").hidden = true;
+  $("asset-status").textContent = "";
+  $("asset-discovery").hidden = network === "demo";
+  $("asset-discovery").open = false;
+}
+
+async function searchAssets(code, cursor = null) {
+  assetRequest?.abort();
+  const controller = new AbortController();
+  assetRequest = controller;
+  const { signal } = controller;
+  assetPage = undefined;
+  $("asset-status").textContent = "Searching Horizon…";
+  $("asset-results").replaceChildren();
+  $("asset-next").hidden = true;
+  try {
+    const { assets, nextCursor } = await discoverAssets(network, code, cursor, { signal });
+    if (signal.aborted) return;
+    const rows = $("asset-results");
+    for (const match of assets) {
+      const row = node("li");
+      const choose = (side) => () => {
+        $("pair-editor").open = true;
+        const field = $("pair-form").elements.namedItem(side);
+        field.value = assetKey(match);
+        field.focus();
+      };
+      const actions = node("div", null, "discovery-actions");
+      for (const side of ["base", "quote"]) actions.append(button(`Use as ${side}`, choose(side), "outline"));
+      row.append(node("strong", match.code), node("code", match.issuer), actions);
+      rows.append(row);
+    }
+    $("asset-status").textContent = assets.length
+      ? `${assets.length} issued asset${assets.length === 1 ? "" : "s"} on this page.`
+      : cursor ? "No more results." : "No issued assets match that code.";
+    assetPage = nextCursor ? { code, cursor: nextCursor } : undefined;
+    $("asset-next").hidden = !assetPage;
+  } catch (error) {
+    if (signal.aborted) return;
+    $("asset-status").textContent = error.message;
+    assetPage = cursor ? { code, cursor } : undefined;
+    $("asset-next").hidden = !assetPage;
+  }
+}
+
+function renderAlerts() {
+  const list = $("alert-list");
+  list.replaceChildren();
+  for (const rule of alerts.list(network)) {
+    const row = node("li"), selectedHere = selected && separate(...selected) === rule.market;
+    const direction = rule.direction === "up" ? "↑" : "↓";
+    const label = `${rule.market} · ${direction} ${rule.threshold}`;
+    row.append(node("code", label));
+    row.append(node("span", rule.hit ? `Reached at ${rule.hit}` : selectedHere ? "Watching" : "Paused (other market)", rule.hit ? "bid" : ""));
+    const remove = button("Remove alert", () => { alerts.remove(rule.id); renderAlerts(); }, "outline");
+    remove.setAttribute("aria-label", `Remove alert ${label}`);
+    row.append(remove);
+    list.append(row);
+  }
+}
+
 function renderWatchlist() {
   const list = $("watchlist");
   list.replaceChildren();
@@ -249,6 +319,10 @@ async function refresh() {
     if (expected !== generation) return;
     activeMarket = data;
     renderMarket(data);
+    if (!document.hidden && alerts.observe(net, separate(...pair), data.trades[0]).length) {
+      $("alert-status").textContent = `Price alert reached on ${base.code} / ${quote.code}.`;
+      renderAlerts();
+    }
     setStatus(`${name} · Horizon`, `Snapshot at ${time(data.updatedAt)} UTC · Refresh for the latest data.`);
   } catch (error) {
     if (expected !== generation || signal.aborted) return;
@@ -260,6 +334,10 @@ async function refresh() {
 function selectPair(pair) {
   selected = pair;
   renderedCandleKey = undefined;
+  $("price-alerts").hidden = network === "demo";
+  $("alert-form").hidden = !pair;
+  $("alert-status").textContent = "";
+  renderAlerts();
   clearCandles();
   const marketControlsHidden = network === "demo" || !pair;
   $("interval-control").hidden = marketControlsHidden;
@@ -329,6 +407,8 @@ document.querySelectorAll("[data-network]").forEach((control) => control.addEven
   const next = control.dataset.network;
   if (next === network) return;
   network = next;
+  resetDiscovery();
+  $("price-alerts").open = false;
   $("chart-interval").value = "recent";
   $("auto-refresh").checked = false;
   document.querySelectorAll("[data-network]").forEach((b) => b.setAttribute("aria-pressed", String(b === control)));
@@ -355,6 +435,33 @@ $("pair-form").addEventListener("submit", (event) => {
     event.target.reset();
     selectPair([base, quote]);
   } catch (error) { $("pair-message").textContent = error.message; }
+});
+$("asset-search").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (network === "demo") return;
+  try { void searchAssets(searchCode(new FormData(event.target).get("code"))); }
+  catch (error) {
+    assetRequest?.abort();
+    assetPage = undefined;
+    $("asset-results").replaceChildren();
+    $("asset-next").hidden = true;
+    $("asset-status").textContent = error.message;
+  }
+});
+$("asset-next").addEventListener("click", () => {
+  if (assetPage) void searchAssets(assetPage.code, assetPage.cursor);
+});
+$("alert-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (network === "demo" || !selected) return;
+  const values = new FormData(event.target);
+  try {
+    alerts.add({ network, market: separate(...selected), direction: values.get("direction"),
+      threshold: values.get("threshold").trim(), baseline: activeMarket?.trades[0] });
+    event.target.reset();
+    renderAlerts();
+    $("alert-status").textContent = "Price alert added.";
+  } catch (error) { $("alert-status").textContent = error.message; }
 });
 for (const interval of Object.keys(CANDLE_INTERVALS)) {
   const opt = node("option", interval);
