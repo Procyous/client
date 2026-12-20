@@ -29,6 +29,12 @@ function assetName(entry) {
     : code;
 }
 
+function tradeAmount(entry) {
+  const label = assetName(entry);
+  return typeof label === "object"
+    ? { text: `${entry.amount} ${label.text}`, title: `${entry.amount} ${label.title}` }
+    : `${entry.amount} ${label}`;
+}
 function table(id, rows, cols, empty) {
   const target = $(id);
   target.replaceChildren();
@@ -63,6 +69,16 @@ function render() {
   table("account-transactions", view.transactions.records.map((entry) => [
     shortId(entry.hash), isoUtc(entry.time), shortId(entry.sourceAccount), entry.successful ? "Succeeded" : "Failed"
   ]), 4, "No transactions returned.");
+  const fills = view.trades;
+  $("trades-table").hidden = !fills;
+  if (fills) table("account-trades", fills.records.map((entry) => [
+    isoUtc(entry.time), tradeAmount(entry.sent), tradeAmount(entry.received),
+    entry.pool ? { text: "Liquidity pool", title: entry.pool } : entry.self ? "Order book · Both sides" : "Order book"
+  ]), 4, "No trade fills returned for this account.");
+  const moreTrades = $("more-trades");
+  moreTrades.textContent = fills ? "More trade fills" : "Load trade fills";
+  moreTrades.disabled = pending.has("trades");
+  moreTrades.hidden = Boolean(fills && (!fills.nextCursor || fills.records.length >= showMax));
   for (const kind of ["offers", "transactions"]) {
     const control = $("more-" + kind);
     control.hidden = !view[kind].nextCursor || view[kind].records.length >= showMax;
@@ -76,6 +92,7 @@ function invalidate() {
   view = undefined;
   ++requestId;
   pending.clear();
+  $("trades-status").textContent = "";
   render();
 }
 form.elements.network.addEventListener("change", () => {
@@ -133,3 +150,31 @@ for (const kind of ["offers", "transactions"]) {
     }
   });
 }
+
+$("more-trades").addEventListener("click", async () => {
+  if (!view || pending.has("trades") || (view.trades && !view.trades.nextCursor)) return;
+  const current = view, id = requestId, signal = controller.signal;
+  const message = $("trades-status");
+  pending.add("trades");
+  message.textContent = "Loading trade fills…";
+  render();
+  try {
+    const page = await fetchPortfolioPage(current.network, current.account, "trades", {
+      cursor: current.trades?.nextCursor, signal
+    });
+    if (id !== requestId) return;
+    const records = [...(current.trades?.records ?? []), ...page.records].slice(0, showMax);
+    current.trades = { records, nextCursor: page.nextCursor };
+    const limitReached = records.length >= showMax;
+    message.textContent = records.length
+      ? `Showing ${records.length} trade fills.${limitReached ? " Display limit reached." : ""}`
+      : "No trade fills returned.";
+  } catch (error) {
+    if (id === requestId && !signal.aborted) message.textContent = error.message || "Couldn’t load trade fills.";
+  } finally {
+    if (id === requestId) {
+      pending.delete("trades");
+      render();
+    }
+  }
+});
