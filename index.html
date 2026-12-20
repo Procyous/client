@@ -17,6 +17,21 @@
       </div>
       <div class="top-right"><a href="./portfolio.html">Portfolio</a><span class="status-dot"></span><span id="connection-status" role="status">Demo · offline</span></div>
     </header>
+    <div class="workspace-bar">
+      <label for="desk-layout">Layout
+        <select id="desk-layout">
+          <option value="standard">Standard</option>
+          <option value="wide">Wide chart</option>
+          <option value="stacked">Stacked</option>
+        </select>
+      </label>
+      <span id="desk-layout-status" class="sr" role="status"></span>
+      <nav aria-label="Jump to workspace panel">
+        <a href="#pair-title">Market</a>
+        <a href="#ticket-heading">Order ticket</a>
+        <a href="#blotter-heading">Activity</a>
+      </nav>
+    </div>
     <main id="desk">
       <aside class="panel watch">
         <div class="panel-heading"><div><span class="eyebrow">WORKSPACE</span><h2>Watchlist</h2></div></div>
@@ -31,13 +46,38 @@
             <output id="pair-message" role="status"></output>
           </form>
         </details>
+        <details class="pair-editor" id="asset-discovery" hidden>
+          <summary>Find issued assets</summary>
+          <form id="asset-search">
+            <label>Exact asset code <input name="code" required maxlength="12" placeholder="USDC"></label>
+            <button type="submit">Search Horizon</button>
+          </form>
+          <p>Codes are case-sensitive. A listed issuer is not an endorsement.</p>
+          <output id="asset-status" role="status"></output>
+          <ul id="asset-results" class="discovery-list"></ul>
+          <button id="asset-next" class="outline" type="button" hidden>Next asset page</button>
+        </details>
+        <details class="pair-editor" id="price-alerts" hidden>
+          <summary>Price alerts</summary>
+          <form id="alert-form">
+            <label>When the last trade <select name="direction"><option value="up">Crosses up to</option><option value="down">Crosses down to</option></select></label>
+            <label>Price in quote units <input name="threshold" inputmode="decimal" maxlength="27" required></label>
+            <button type="submit">Add alert for selected market</button>
+          </form>
+          <p>One-shot, in this tab only. Alerts check the selected market on Refresh or while visible with Auto-refresh on.</p>
+          <output id="alert-status" role="status"></output>
+          <ul id="alert-list" class="discovery-list"></ul>
+        </details>
         <p class="aside-note"><span class="key">BASE</span> first asset<br><span class="key">QUOTE</span> price unit</p>
       </aside>
       <section class="markets" aria-label="Market workspace">
         <section class="panel market">
           <div class="panel-heading market-head">
-            <div><span class="eyebrow">SPOT MARKET</span><h1 id="pair-title">XLM <span>/</span> USDC</h1><p id="pair-id" class="pair-id"></p></div>
-            <button id="refresh" type="button" class="outline">↻ <span>Refresh</span></button>
+            <div><span class="eyebrow">SPOT MARKET</span><h1 id="pair-title" tabindex="-1">XLM <span>/</span> USDC</h1><p id="pair-id" class="pair-id"></p></div>
+            <div class="market-controls">
+              <button id="refresh" type="button" class="outline">↻ <span>Refresh</span></button>
+              <label id="auto-control" hidden><input id="auto-refresh" type="checkbox"> Auto-refresh (30s)</label>
+            </div>
           </div>
           <dl class="metrics">
             <div><dt>Last trade</dt><dd id="last-price">—</dd></div>
@@ -46,9 +86,22 @@
             <div><dt>Spread</dt><dd id="spread">—</dd></div>
           </dl>
           <div class="chart">
-            <div class="chart-head"><div><span class="eyebrow">RECENT EXECUTIONS</span><h2>Price history</h2></div><span class="subtle">Quote units per base</span></div>
+            <div class="chart-head">
+              <div><span class="eyebrow" id="chart-kind">RECENT EXECUTIONS</span><h2>Price history</h2></div>
+              <label class="interval-control" id="interval-control" hidden>Interval <select id="chart-interval"><option value="recent">Recent fills</option></select></label>
+            </div>
             <svg id="trade-chart" viewBox="0 0 640 188" role="img" aria-label="Recent trade prices"></svg>
             <p id="chart-empty" class="table-empty" hidden>No trades to chart yet.</p>
+            <div id="candle-summary" hidden>
+              <span id="candle-time"></span>
+              <dl><div><dt>Open</dt><dd id="candle-open"></dd></div><div><dt>High</dt><dd id="candle-high"></dd></div><div><dt>Low</dt><dd id="candle-low"></dd></div><div><dt>Close</dt><dd id="candle-close"></dd></div><div><dt>Base volume</dt><dd id="candle-volume"></dd></div></dl>
+            </div>
+            <div id="candle-inspector" hidden>
+              <label>Inspect completed candle <input id="candle-position" type="range" min="0" step="1" aria-describedby="candle-time"></label>
+              <label>Price study <select id="candle-study"><option value="0">None</option><option value="20">SMA 20</option><option value="50">SMA 50</option></select></label>
+              <p id="study-reading" role="status"></p>
+            </div>
+            <p id="chart-status" class="chart-status" role="status"></p>
           </div>
           <p id="market-message" class="market-message" role="status"></p>
         </section>
@@ -67,7 +120,7 @@
         </div>
       </section>
       <aside class="panel ticket">
-        <div class="panel-heading"><div><span class="eyebrow">STRATEGY PRACTICE</span><h2>Limit order</h2></div><span class="pill">PAPER</span></div>
+        <div class="panel-heading"><div><span class="eyebrow">STRATEGY PRACTICE</span><h2 id="ticket-heading" tabindex="-1">Limit order</h2></div><span class="pill">PAPER</span></div>
         <form id="ticket-form">
           <fieldset id="ticket-fields">
             <legend class="sr">Paper order</legend>
@@ -78,21 +131,34 @@
             <label>Amount <span class="unit" id="amount-unit">XLM</span><input name="amount" inputmode="decimal" maxlength="24" required placeholder="0.00"></label>
             <label>Limit price <span class="unit" id="price-unit">USDC per XLM</span><input name="price" inputmode="decimal" maxlength="24" required placeholder="0.00"></label>
             <div class="total"><span>Estimated notional</span><output id="total">—</output></div>
-            <button class="submit" type="submit">Place paper order</button>
+            <button class="submit" id="ticket-submit" type="submit">Place paper order</button>
+            <button class="outline replay" id="reset-amend" type="button" hidden>Exit amendment</button>
             <button class="outline replay" id="advance-demo" type="button">Advance demo market</button>
           </fieldset>
         </form>
         <output id="ticket-message" class="ticket-message" role="status"></output>
+        <section class="paper-funds" aria-label="Simulated funds" id="paper-funds">
+          <div class="panel-heading"><div><span class="eyebrow">SIMULATED BUYING POWER</span><h2>Paper balances</h2></div></div>
+          <label><input type="checkbox" id="paper-fee" aria-describedby="paper-fee-note"> Simulate a 0.10% fill fee</label>
+          <p class="aside-note" id="paper-fee-note">Optional quote-asset fee for practice, not a Stellar network fee. Set it before your first paper order.</p>
+          <table><thead><tr><th scope="col">Asset</th><th scope="col">Available</th><th scope="col">Reserved</th></tr></thead><tbody id="paper-balances"></tbody></table>
+        </section>
         <p class="aside-note" id="mode-note">Simulated execution only. No wallet, funds, or blockchain transactions.</p>
       </aside>
       <section class="panel blotter" aria-label="Paper order activity">
-        <div class="panel-heading"><div><span class="eyebrow">PAPER SESSION</span><h2>Order blotter</h2></div><div class="blotter-controls" role="group" aria-label="Paper activity view"><button type="button" data-blotter="orders" aria-pressed="true">Orders</button><button type="button" data-blotter="fills" aria-pressed="false">Fills</button></div></div>
+        <div class="panel-heading"><div><span class="eyebrow">PAPER SESSION</span><h2 id="blotter-heading" tabindex="-1">Order blotter</h2></div><div class="blotter-controls" role="group" aria-label="Paper activity view"><button type="button" data-blotter="orders" aria-pressed="true">Orders</button><button type="button" data-blotter="fills" aria-pressed="false">Fills</button></div></div>
+        <div class="paper-export" id="paper-export">
+          <button type="button" id="download-paper" class="outline" aria-describedby="paper-export-note">Export paper session</button>
+          <span id="paper-export-note">Local JSON only. Orders and balances are simulated.</span>
+          <output id="paper-export-status" role="status"></output>
+        </div>
         <div class="table-wrap">
           <table><thead id="blotter-head"></thead><tbody id="blotter-body"></tbody></table>
         </div>
       </section>
     </main>
     <footer><span>PROCY<span class="brand-accent">OUS</span> · Stellar market workspace</span><a href="https://github.com/Procyous/client">Source and license ↗</a></footer>
+    <script type="module" src="./app/workspace.mjs"></script>
     <script type="module" src="./app/desk.mjs"></script>
   </body>
 </html>
