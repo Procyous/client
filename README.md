@@ -19,6 +19,8 @@ Serve `dist/` from a static host. No API keys, proxy service, or wallet connecti
 
 ## Trading desk
 
+- **Desk layout:** choose Standard, Wide chart, or Stacked. The choice stays in this browser, and keyboard-accessible jump links focus the market, order ticket, or activity. Narrow screens still stack panels.
+
 - **Demo:** synthetic depth and trades, limit-order entry, price-time matching against finite simulated liquidity, partial fills, cancellation, and a session-only blotter. Select **Advance demo market** to release the next snapshot. This does not simulate account buying power, fees, or real execution.
 - **Mainnet and Testnet:** read-only books and recent trades from public Stellar Horizon. Testnet starts without a selected market; add a pair with its Testnet issuer address. Mainnet includes the native XLM / Circle-issued USDC market.
 - **Watchlists:** save market pairs in this browser separately for each mode. A credit asset is identified by its code and issuer, not just its ticker. Paper orders are kept only in memory.
