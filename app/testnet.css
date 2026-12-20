@@ -1,0 +1,13 @@
+.draft-account-form{display:flex;align-items:end;gap:10px;padding:0 15px}
+.draft-account-form label{flex:1;min-width:0;margin:0}
+.draft-account-form .submit{width:auto;flex-shrink:0}
+.draft-form{padding:0 15px 14px}
+.draft-form select,.draft-form textarea{display:block;width:100%;margin-top:4px;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:8px;font:12px var(--mono)}
+.draft-form textarea{resize:vertical;overflow-wrap:anywhere}
+.draft-form textarea:focus-visible,.draft-form select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.draft-form p{font-size:11px;color:var(--muted);margin:7px 0 2px}
+.envelope dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.envelope dl div{padding:7px 9px;border:1px solid var(--line);border-radius:6px;min-width:0;overflow-wrap:anywhere}
+.envelope dt{font-size:10px;color:var(--muted)}
+.envelope dd{font:11px/1.6 var(--mono)}
+@media(max-width:500px){.draft-account-form{display:grid;grid-template-columns:1fr}.envelope dl{grid-template-columns:1fr}}

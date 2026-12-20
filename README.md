@@ -22,17 +22,18 @@ Serve `dist/` from a static host. No API keys, proxy service, or wallet connecti
 - **Demo:** synthetic depth and trades, limit-order entry, price-time matching against finite simulated liquidity, partial fills, cancellation, and a session-only blotter. Select **Advance demo market** to release the next snapshot. This does not simulate account buying power, fees, or real execution.
 - **Mainnet and Testnet:** read-only books and recent trades from public Stellar Horizon. Testnet starts without a selected market; add a pair with its Testnet issuer address. Mainnet includes the native XLM / Circle-issued USDC market.
 - **Portfolio:** look up public account balances, trustlines, pool shares, offers, and transaction history on an explicitly selected network. Accounts are queried directly through Horizon and are not saved. Open offers and history support paging; this is not a wallet or a valuation service.
+- **Testnet drafts:** prepare unsigned Stellar SDK XDR for a buy limit, sell limit, or a verified open offer cancellation. Drafts expire after 90 seconds and are never signed or submitted here. Unsigned XDR does not encode a network: select Testnet separately in any external signer.
 - **Watchlists:** save market pairs in this browser separately for each mode. A credit asset is identified by its code and issuer, not just its ticker. Paper orders are kept only in memory.
 - **Price history:** shows recent fills, not historical OHLC candles. Book quantities are in base units and prices are quote per base. Live markets are snapshots; **Refresh** requests a fresh one.
 
-No transaction signing, submission, seed phrase handling, or real orders are present in this version.
+No transaction signing, submission, seed phrase handling, or Mainnet order drafts are present in this version.
 
 ## Full-suite roadmap
 
 | Area | Covered | Follow-up |
 | --- | --- | --- |
 | Markets | Watchlists, depth, trade tape, recent-fill plot | Subscription updates, OHLC, indicators, drawing tools, screeners, alerts |
-| Orders | Paper limit, partial fills, cancel, blotter | Paper balances, order amendments, saved/exported blotter, native Testnet offer drafting |
+| Orders | Paper limit, partial fills, cancel, blotter | Paper balances, order amendments, saved/exported blotter, wallet-mediated Testnet review |
 | Portfolio | Read-only balances, trustlines, open offers, and transaction history | Trade fills, reconciliation, and P&L methodology |
 | Wallet | None | Explicit network and wallet identity, externally signed Testnet order review, user-controlled submission |
 | Workspace | Per-network watchlists, narrow layouts | Saved workspaces, keyboard navigation and shortcuts, accessibility verification, offline state and failure recovery |

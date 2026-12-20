@@ -115,7 +115,39 @@ const server = http.createServer(async (req, res) => {
   await p.getByText(/account.*not found/i).waitFor();
   assert.equal(await p.locator("#account-sections").isVisible(), false);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await p.unroute(/https:\/\/horizon(-testnet)?\.stellar\.org\//);
+  const draftCalls = [];
+  const active = { id: "12", paging_token: "12", seller: issuer, selling: native, buying: credit,
+    price_r: { n: 1, d: 8 }, price: "0.1250000", amount: "1.0000000" };
+  await p.route(/https:\/\/horizon(-testnet)?\.stellar\.org\//, async (route) => {
+    const url = new URL(route.request().url());
+    draftCalls.push([route.request().method(), url.hostname]);
+    if (url.pathname === "/offers/12") return route.fulfill({ json: active });
+    if (url.pathname.endsWith("/offers")) return route.fulfill({ json: { _embedded: { records: [active] } } });
+    return route.fulfill({ json: { account_id: issuer, sequence: "54321" } });
+  });
+  await p.getByRole("link", { name: "Testnet drafts" }).click();
+  await p.getByRole("heading", { name: "Testnet order drafts" }).waitFor();
+  await p.getByLabel("Public Testnet account address").fill(issuer);
+  await p.getByRole("button", { name: "Load Testnet account" }).click();
+  await p.getByRole("button", { name: "Prepare cancellation of offer 12" }).waitFor();
+  await p.locator('#new-draft [name="base"]').fill("XLM");
+  await p.locator('#new-draft [name="quote"]').fill("USDC:" + issuer);
+  await p.getByLabel("Base amount").fill("2.5");
+  await p.getByLabel("Limit price (quote per base)").fill("0.125");
+  await p.getByRole("button", { name: "Prepare unsigned order" }).click();
+  await p.getByRole("heading", { name: "Unsigned Testnet XDR" }).waitFor();
+  assert.ok((await p.getByLabel("Unsigned transaction envelope").inputValue()).length > 100);
+  assert.ok(await p.getByText("manageBuyOffer", { exact: true }).isVisible());
+  await p.getByLabel("Base amount").fill("3");
+  assert.equal(await p.locator("#draft-result").isVisible(), false);
+  await p.getByRole("button", { name: "Prepare cancellation of offer 12" }).click();
+  await p.getByText("Cancel existing offer", { exact: true }).waitFor();
+  assert.ok(await p.getByText("manageSellOffer", { exact: true }).isVisible());
+  assert.ok(draftCalls.every(([method, host]) => method === "GET" && host === "horizon-testnet.stellar.org"));
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(errors.length,0,errors.join("\n"));
+  console.log("Chromium: unsigned Testnet buy and cancellation previews, invalidation on edit, GET-only transport, and mobile layout passed.");
   console.log("Chromium: portfolio input validation, Mainnet, offer pagination, Testnet not-found, and mobile layout passed.");
   console.log("Chromium: demo/watchlist persistence, exact ticket, three fills, cancel, read-only Mainnet, 429 recovery, empty Testnet, and 390px layout passed.");
 })().catch((e)=>{console.error(e);process.exitCode=1;}).finally(async () => {

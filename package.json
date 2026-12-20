@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
-  "engines": {"node": ">=24"},
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build --base=./",
@@ -12,5 +14,11 @@
     "test": "node --test test/*.test.mjs",
     "test:browser": "node test/browser-check.cjs"
   },
-  "devDependencies": {"playwright-core": "1.66.1", "vite": "8.4.4"}
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "vite": "8.4.4"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0"
+  }
 }
