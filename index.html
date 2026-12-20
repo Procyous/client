@@ -31,6 +31,28 @@
             <output id="pair-message" role="status"></output>
           </form>
         </details>
+        <details class="pair-editor" id="asset-discovery" hidden>
+          <summary>Find issued assets</summary>
+          <form id="asset-search">
+            <label>Exact asset code <input name="code" required maxlength="12" placeholder="USDC"></label>
+            <button type="submit">Search Horizon</button>
+          </form>
+          <p>Codes are case-sensitive. A listed issuer is not an endorsement.</p>
+          <output id="asset-status" role="status"></output>
+          <ul id="asset-results" class="discovery-list"></ul>
+          <button id="asset-next" class="outline" type="button" hidden>Next asset page</button>
+        </details>
+        <details class="pair-editor" id="price-alerts" hidden>
+          <summary>Price alerts</summary>
+          <form id="alert-form">
+            <label>When the last trade <select name="direction"><option value="up">Crosses up to</option><option value="down">Crosses down to</option></select></label>
+            <label>Price in quote units <input name="threshold" inputmode="decimal" maxlength="27" required></label>
+            <button type="submit">Add alert for selected market</button>
+          </form>
+          <p>One-shot, in this tab only. Alerts check the selected market on Refresh or while visible with Auto-refresh on.</p>
+          <output id="alert-status" role="status"></output>
+          <ul id="alert-list" class="discovery-list"></ul>
+        </details>
         <p class="aside-note"><span class="key">BASE</span> first asset<br><span class="key">QUOTE</span> price unit</p>
       </aside>
       <section class="markets" aria-label="Market workspace">
