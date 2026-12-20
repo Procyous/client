@@ -19,12 +19,15 @@ Serve `dist/` from a static host. No API keys, proxy service, or wallet connecti
 
 ## Trading desk
 
-- **Demo:** synthetic depth and trades, limit-order entry, price-time matching against finite simulated liquidity, partial fills, cancellation, and a session-only blotter. Select **Advance demo market** to release the next snapshot. This does not simulate account buying power, fees, or real execution.
+- **Desk layout:** choose Standard, Wide chart, or Stacked. The choice stays in this browser, and keyboard-accessible jump links focus the market, order ticket, or activity. Narrow screens still stack panels.
+- **Demo:** synthetic depth and trades, limit-order entry, price-time matching against finite simulated liquidity, partial fills, cancellation, and a session-only blotter. The session begins with 1,000 simulated XLM and 1,000 simulated USDC. Buy orders reserve quote funds; sell orders reserve base funds. An amendment replaces the remaining quantity at the new price and loses priority. Select **Advance demo market** to release the next snapshot. Orders never execute on Stellar.
 - **Mainnet and Testnet:** read-only books and recent trades from public Stellar Horizon. Testnet starts without a selected market; add a pair with its Testnet issuer address. Mainnet includes the native XLM / Circle-issued USDC market.
 - **Watchlists:** save market pairs in this browser separately for each mode. A credit asset is identified by its code and issuer, not just its ticker. Paper orders are kept only in memory.
 - **Asset discovery:** search a case-sensitive issued code on the selected network, inspect each full issuer address, and insert a result as the base or quote. A Horizon listing is not an endorsement or evidence of liquidity. Native lumens are entered directly as `XLM`.
 - **Price alerts:** set one-shot thresholds for last-trade prices. Refresh or use visible-tab polling on the selected market. The first valid trade is a baseline, repeated or older timestamps are ignored, and multiple trades between samples may be missed. Alerts remain in this tab only and send nothing outside it.
 - **Price history:** use the recent-fill view or choose an OHLC timeframe on Mainnet or Testnet. Historical candles use completed trade buckets from Stellar Horizon, with real time gaps and no synthesized data. Book quantities are in base units and prices are quote per base. Refresh on demand or opt into 30-second polling while the tab is visible. The keyboard-accessible candle inspector shows individual completed buckets. An optional 20- or 50-period simple moving average uses consecutive closes and restarts after a missing bucket. Studies are for display only.
+
+- **Paper session export:** Download the current demo orders, fills, and starting and current virtual balances as versioned JSON. Amounts are decimal strings, and the file stays local. Fee-free sessions use report v1. Optionally enable a simulated 0.10% quote-asset fill fee before the first paper order; these sessions use report v2 with the fee assumptions and fees charged per fill. The buy reserve includes the maximum remaining fee. Fees round up cumulatively per order at 14 decimal places; each partial fill pays only the increment. This is not a Stellar fee estimate. No market valuations or import are provided.
 
 No transaction signing, submission, seed phrase handling, or real orders are present in this version.
 
@@ -33,7 +36,7 @@ No transaction signing, submission, seed phrase handling, or real orders are pre
 | Area | Covered | Follow-up |
 | --- | --- | --- |
 | Markets | Watchlists, depth, trade tape, OHLC history, 30-second opt-in polling, exact-code asset discovery, session price alerts | Stream subscriptions, indicators, drawing tools, broader market filters |
-| Orders | Paper limit, partial fills, cancel, blotter | Paper balances, order amendments, saved/exported blotter, native Testnet offer drafting |
+| Orders | Funded paper limit, holds, amendments, partial fills, cancel, blotter, local export, optional fees | Saved blotter, native Testnet offer drafting |
 | Portfolio | None | Read-only balances, trustlines, offers, transaction history, fills, and P&L methodology |
 | Wallet | None | Explicit network and wallet identity, externally signed Testnet order review, user-controlled submission |
 | Workspace | Per-network watchlists, narrow layouts | Saved workspaces, keyboard navigation and shortcuts, accessibility verification, offline state and failure recovery |
