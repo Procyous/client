@@ -24,6 +24,8 @@ Serve `dist/` from a static host. No API keys, proxy service, or wallet connecti
 - **Watchlists:** save market pairs in this browser separately for each mode. A credit asset is identified by its code and issuer, not just its ticker. Paper orders are kept only in memory.
 - **Price history:** shows recent fills, not historical OHLC candles. Book quantities are in base units and prices are quote per base. Live markets are snapshots; **Refresh** requests a fresh one.
 
+- **Paper session export:** Download the current demo orders, fills, and starting and current virtual balances as versioned JSON. Amounts are decimal strings, and the file stays local. Fee-free sessions use report v1. Optionally enable a simulated 0.10% quote-asset fill fee before the first paper order; these sessions use report v2 with the fee assumptions and fees charged per fill. The buy reserve includes the maximum remaining fee. Fees round up cumulatively per order at 14 decimal places; each partial fill pays only the increment. This is not a Stellar fee estimate. No market valuations or import are provided.
+
 No transaction signing, submission, seed phrase handling, or real orders are present in this version.
 
 ## Full-suite roadmap

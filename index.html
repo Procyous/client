@@ -86,12 +86,19 @@
         <output id="ticket-message" class="ticket-message" role="status"></output>
         <section class="paper-funds" aria-label="Simulated funds" id="paper-funds">
           <div class="panel-heading"><div><span class="eyebrow">SIMULATED BUYING POWER</span><h2>Paper balances</h2></div></div>
+          <label><input type="checkbox" id="paper-fee" aria-describedby="paper-fee-note"> Simulate a 0.10% fill fee</label>
+          <p class="aside-note" id="paper-fee-note">Optional quote-asset fee for practice, not a Stellar network fee. Set it before your first paper order.</p>
           <table><thead><tr><th scope="col">Asset</th><th scope="col">Available</th><th scope="col">Reserved</th></tr></thead><tbody id="paper-balances"></tbody></table>
         </section>
         <p class="aside-note" id="mode-note">Simulated execution only. No wallet, funds, or blockchain transactions.</p>
       </aside>
       <section class="panel blotter" aria-label="Paper order activity">
         <div class="panel-heading"><div><span class="eyebrow">PAPER SESSION</span><h2>Order blotter</h2></div><div class="blotter-controls" role="group" aria-label="Paper activity view"><button type="button" data-blotter="orders" aria-pressed="true">Orders</button><button type="button" data-blotter="fills" aria-pressed="false">Fills</button></div></div>
+        <div class="paper-export" id="paper-export">
+          <button type="button" id="download-paper" class="outline" aria-describedby="paper-export-note">Export paper session</button>
+          <span id="paper-export-note">Local JSON only. Orders and balances are simulated.</span>
+          <output id="paper-export-status" role="status"></output>
+        </div>
         <div class="table-wrap">
           <table><thead id="blotter-head"></thead><tbody id="blotter-body"></tbody></table>
         </div>
