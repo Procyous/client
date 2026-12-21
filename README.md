@@ -15,7 +15,7 @@ npm run build
 
 After a build, run `npx playwright-core install --only-shell chromium` and `npm run test:browser` for the offline browser fixture. Set `CHROMIUM_PATH` to use an existing Chromium executable. The fixture intercepts Horizon requests and never places live orders.
 
-Serve `dist/` from a static host. No API keys, proxy service, or wallet connection is required. The site’s footer links to this source repository and its [AGPL-3.0 license](./LICENSE).
+Serve `dist/` from a static host. No API keys, proxy service, or wallet connection is required. The site’s footer links to this source repository and its [AGPL-3.0-or-later license](./LICENSE).
 
 ## Trading desk
 
